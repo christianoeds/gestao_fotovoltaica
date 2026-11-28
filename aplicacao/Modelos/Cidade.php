@@ -10,6 +10,8 @@
  * Uso:
  *   $cidades = Cidade::listar();
  *   $cidade  = Cidade::buscar(3);
+ *   $id      = Cidade::inserir('Divinópolis', 'MG');
+ *   Cidade::atualizar(3, 'Goiânia', 'GO');
  */
 class Cidade
 {
@@ -99,5 +101,31 @@ class Cidade
 
         // id que o AUTO_INCREMENT gerou para esta cidade.
         return $comando->insert_id;
+    }
+
+    /**
+     * Altera o nome e a UF de uma cidade existente.
+     *
+     * Como no inserir(), se o novo nome + UF já pertencer a OUTRA cidade,
+     * o banco recusa (chave única) com uma mysqli_sql_exception de código 1062.
+     *
+     * @param int    $id   id da cidade que será alterada
+     * @param string $nome novo nome
+     * @param string $uf   nova sigla do estado
+     */
+    public static function atualizar(int $id, string $nome, string $uf): void
+    {
+        $bd = Conexao::obter();
+
+        // O WHERE é essencial: sem ele, o UPDATE mudaria TODAS as cidades.
+        $sql = 'UPDATE cidade
+                SET nome = ?, uf = ?
+                WHERE id = ?';
+
+        $comando = $bd->prepare($sql);
+
+        // "ssi": nome (texto), uf (texto), id (inteiro), na ordem dos "?".
+        $comando->bind_param('ssi', $nome, $uf, $id);
+        $comando->execute();
     }
 }
