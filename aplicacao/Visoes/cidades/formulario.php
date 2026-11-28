@@ -17,13 +17,6 @@ $editando = !empty($cidade['id']);
 $destino  = $editando
     ? 'index.php?pagina=cidades&acao=atualizar&id=' . (int) $cidade['id']
     : 'index.php?pagina=cidades&acao=salvar';
-
-// Os 27 estados, para a lista de UF.
-$ufs = [
-    'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO',
-    'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR',
-    'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
-];
 ?>
 <div class="max-w-xl">
 
@@ -68,7 +61,7 @@ $ufs = [
                 class="w-32 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-200"
             >
                 <option value="">Selecione</option>
-                <?php foreach ($ufs as $sigla): ?>
+                <?php foreach (Cidade::UFS as $sigla): ?>
                     <option value="<?= $sigla ?>" <?= ($cidade['uf'] ?? '') === $sigla ? 'selected' : '' ?>>
                         <?= $sigla ?>
                     </option>

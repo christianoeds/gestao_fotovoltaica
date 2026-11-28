@@ -13,6 +13,16 @@
 class Cidade
 {
     /**
+     * Siglas dos 27 estados (26 estados + Distrito Federal).
+     * Usada na lista do formulário e na validação do controlador.
+     */
+    public const UFS = [
+        'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO',
+        'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR',
+        'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
+    ];
+
+    /**
      * Devolve todas as cidades, ordenadas por UF e depois por nome.
      *
      * @return array lista de cidades; cada uma é um array com
