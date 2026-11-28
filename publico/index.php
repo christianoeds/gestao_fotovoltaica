@@ -45,6 +45,13 @@ $rotas = [
 try {
     Ambiente::carregar(RAIZ . '/.env');
 
+    // Sessão: guarda dados do usuário entre uma página e outra
+    // (ex.: a mensagem "Cidade cadastrada" que aparece depois do redirecionamento).
+    session_start([
+        'cookie_httponly' => true,   // o JavaScript da página não consegue ler o cookie
+        'cookie_samesite' => 'Lax',  // outros sites não enviam o cookie em POSTs para cá
+    ]);
+
     $pagina = $_GET['pagina'] ?? 'inicio';
     $acao   = $_GET['acao']   ?? 'index';
 
