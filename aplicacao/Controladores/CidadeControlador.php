@@ -5,6 +5,7 @@
  *
  * URL: index.php?pagina=cidades&acao=...
  *   index → lista as cidades
+ *   criar → mostra o formulário para cadastrar uma cidade nova
  */
 class CidadeControlador extends Controlador
 {
@@ -20,6 +21,19 @@ class CidadeControlador extends Controlador
         $this->renderizar('cidades/index', [
             'titulo'  => 'Cidades',
             'cidades' => $cidades,
+        ]);
+    }
+
+    /**
+     * Mostra o formulário vazio para cadastrar uma cidade nova.
+     * O formulário envia os dados para a ação "salvar".
+     */
+    public function criar(): void
+    {
+        $this->renderizar('cidades/formulario', [
+            'titulo' => 'Nova cidade',
+            'cidade' => [],
+            'erro'   => null,
         ]);
     }
 }
