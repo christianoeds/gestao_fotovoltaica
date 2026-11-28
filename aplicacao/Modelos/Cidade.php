@@ -12,6 +12,7 @@
  *   $cidade  = Cidade::buscar(3);
  *   $id      = Cidade::inserir('Divinópolis', 'MG');
  *   Cidade::atualizar(3, 'Goiânia', 'GO');
+ *   Cidade::excluir(3);
  */
 class Cidade
 {
@@ -126,6 +127,30 @@ class Cidade
 
         // "ssi": nome (texto), uf (texto), id (inteiro), na ordem dos "?".
         $comando->bind_param('ssi', $nome, $uf, $id);
+        $comando->execute();
+    }
+
+    /**
+     * Exclui uma cidade.
+     *
+     * Se a cidade estiver em uso (alguma pessoa mora nela ou alguma obra fica
+     * nela), as chaves estrangeiras com ON DELETE RESTRICT impedem a exclusão
+     * e o mysqli lança uma mysqli_sql_exception com o código 1451.
+     *
+     * @param int $id id da cidade que será excluída
+     */
+    public static function excluir(int $id): void
+    {
+        $bd = Conexao::obter();
+
+        // O WHERE é essencial: sem ele, o DELETE apagaria TODAS as cidades.
+        $sql = 'DELETE FROM cidade
+                WHERE id = ?';
+
+        $comando = $bd->prepare($sql);
+
+        // "i": o id é um inteiro.
+        $comando->bind_param('i', $id);
         $comando->execute();
     }
 }
