@@ -7,6 +7,7 @@
  *   index  → lista as cidades
  *   criar  → mostra o formulário para cadastrar uma cidade nova
  *   salvar → recebe o formulário (POST) e grava a cidade nova
+ *   editar → mostra o formulário preenchido com uma cidade existente (&id=...)
  */
 class CidadeControlador extends Controlador
 {
@@ -88,6 +89,32 @@ class CidadeControlador extends Controlador
             'titulo' => 'Nova cidade',
             'cidade' => ['nome' => $nome, 'uf' => $uf],
             'erro'   => $erro,
+        ]);
+    }
+
+    /**
+     * Mostra o formulário preenchido com os dados de uma cidade existente.
+     * URL: index.php?pagina=cidades&acao=editar&id=3
+     *
+     * Como a cidade tem 'id', o formulário envia para a ação "atualizar".
+     */
+    public function editar(): void
+    {
+        // (int): o id vem da URL como texto; vira número ("abc" ou ausente vira 0).
+        $id = (int) ($_GET['id'] ?? 0);
+
+        $cidade = Cidade::buscar($id);
+
+        // Id que não existe (link antigo, cidade excluída, URL digitada à mão).
+        if ($cidade === null) {
+            $this->definirMensagem('Cidade não encontrada.', 'erro');
+            $this->redirecionar('index.php?pagina=cidades');
+        }
+
+        $this->renderizar('cidades/formulario', [
+            'titulo' => 'Editar cidade',
+            'cidade' => $cidade,
+            'erro'   => null,
         ]);
     }
 }
