@@ -6,6 +6,8 @@
  * Variáveis esperadas:
  *   $titulo    título da página (aba do navegador e barra do topo)
  *   $conteudo  HTML da tela, já montado
+ *   $mensagem  aviso vindo da página anterior, ou null
+ *              (['texto' => ..., 'tipo' => 'sucesso' ou 'erro'], do Controlador::renderizar)
  *
  * Estilo com Tailwind CSS e ícones com Lucide, os dois pelo CDN
  * (precisam de internet).
@@ -102,6 +104,29 @@ $paginaAtual = $_GET['pagina'] ?? 'inicio';
         </header>
 
         <main class="flex-1 p-4 md:p-6">
+            <?php if (!empty($mensagem)): ?>
+                <?php $ehErro = $mensagem['tipo'] === 'erro'; ?>
+                <!-- Aviso da página anterior: verde (sucesso) ou vermelho (erro) -->
+                <div
+                    id="aviso"
+                    role="alert"
+                    class="mb-4 flex items-start gap-3 rounded-md border px-4 py-3 text-sm <?= $ehErro
+                        ? 'border-red-200 bg-red-50 text-red-700'
+                        : 'border-emerald-200 bg-emerald-50 text-emerald-700' ?>"
+                >
+                    <i data-lucide="<?= $ehErro ? 'circle-alert' : 'circle-check' ?>" class="mt-0.5 size-4 shrink-0"></i>
+                    <span class="flex-1"><?= htmlspecialchars($mensagem['texto']) ?></span>
+                    <button
+                        id="fechar-aviso"
+                        type="button"
+                        aria-label="Fechar aviso"
+                        class="-m-1 rounded p-1 hover:bg-black/5"
+                    >
+                        <i data-lucide="x" class="size-4"></i>
+                    </button>
+                </div>
+            <?php endif; ?>
+
             <?= $conteudo ?? '' ?>
         </main>
 
@@ -145,6 +170,15 @@ $paginaAtual = $_GET['pagina'] ?? 'inicio';
     document.getElementById('fundo-menu').addEventListener('click', function () {
         delete raiz.dataset.mobile;
     });
+
+    // O "×" do aviso tira a caixa da tela. Só existe quando há aviso, por isso o if.
+    const botaoFecharAviso = document.getElementById('fechar-aviso');
+
+    if (botaoFecharAviso) {
+        botaoFecharAviso.addEventListener('click', function () {
+            document.getElementById('aviso').remove();
+        });
+    }
 </script>
 </body>
 </html>
