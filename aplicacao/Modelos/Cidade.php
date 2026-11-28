@@ -9,6 +9,7 @@
  *
  * Uso:
  *   $cidades = Cidade::listar();
+ *   $cidade  = Cidade::buscar(3);
  */
 class Cidade
 {
@@ -39,6 +40,36 @@ class Cidade
         $resultado = $bd->query($sql);
 
         return $resultado->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /**
+     * Busca uma cidade pelo id.
+     *
+     * @param int $id id da cidade
+     * @return array|null a cidade (chaves 'id', 'nome' e 'uf'),
+     *                    ou null se não existir cidade com esse id
+     */
+    public static function buscar(int $id): ?array
+    {
+        $bd = Conexao::obter();
+
+        $sql = 'SELECT id, nome, uf
+                FROM cidade
+                WHERE id = ?';
+
+        $comando = $bd->prepare($sql);
+
+        // "i": o valor é um inteiro.
+        $comando->bind_param('i', $id);
+        $comando->execute();
+
+        // O resultado do SELECT, para ler as linhas como no listar().
+        $resultado = $comando->get_result();
+
+        // fetch_assoc: lê UMA linha. Sem linha (id não existe), vem null.
+        $cidade = $resultado->fetch_assoc();
+
+        return $cidade ?: null;
     }
 
     /**
