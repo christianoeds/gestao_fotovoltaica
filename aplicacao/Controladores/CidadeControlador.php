@@ -57,16 +57,8 @@ class CidadeControlador extends Controlador
         $nome = is_string($_POST['nome'] ?? null) ? trim($_POST['nome']) : '';
         $uf   = is_string($_POST['uf'] ?? null) ? trim($_POST['uf']) : '';
 
-        // 2. Valida. O formulário já limita os campos, mas isso pode ser burlado.
-        $erro = null;
-
-        if ($nome === '') {
-            $erro = 'Informe o nome da cidade.';
-        } elseif (mb_strlen($nome) > 60) {
-            $erro = 'O nome da cidade pode ter no máximo 60 caracteres.';
-        } elseif (!in_array($uf, Cidade::UFS, true)) {
-            $erro = 'Selecione uma UF válida.';
-        }
+        // 2. Valida (a mesma regra vale para o atualizar).
+        $erro = $this->validar($nome, $uf);
 
         // 3. Sem erro de validação: tenta gravar.
         if ($erro === null) {
@@ -116,5 +108,33 @@ class CidadeControlador extends Controlador
             'cidade' => $cidade,
             'erro'   => null,
         ]);
+    }
+
+    /**
+     * Confere os dados do formulário de cidade (usado no salvar e no atualizar).
+     *
+     * O formulário já limita os campos no navegador, mas isso pode ser burlado;
+     * esta é a validação que vale.
+     *
+     * @param string $nome nome já sem os espaços das pontas
+     * @param string $uf   sigla do estado
+     * @return string|null a mensagem do primeiro problema encontrado, ou null se estiver tudo certo
+     */
+    private function validar(string $nome, string $uf): ?string
+    {
+        if ($nome === '') {
+            return 'Informe o nome da cidade.';
+        }
+
+        // mb_strlen conta letras.
+        if (mb_strlen($nome) > 60) {
+            return 'O nome da cidade pode ter no máximo 60 caracteres.';
+        }
+
+        if (!in_array($uf, Cidade::UFS, true)) {
+            return 'Selecione uma UF válida.';
+        }
+
+        return null;
     }
 }
