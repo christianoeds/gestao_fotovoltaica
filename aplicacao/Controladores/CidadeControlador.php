@@ -4,10 +4,11 @@
  * Controlador das cidades (CRUD da tabela "cidade").
  *
  * URL: index.php?pagina=cidades&acao=...
- *   index  → lista as cidades
- *   criar  → mostra o formulário para cadastrar uma cidade nova
- *   salvar → recebe o formulário (POST) e grava a cidade nova
- *   editar → mostra o formulário preenchido com uma cidade existente (&id=...)
+ *   index     → lista as cidades
+ *   criar     → mostra o formulário para cadastrar uma cidade nova
+ *   salvar    → recebe o formulário (POST) e grava a cidade nova
+ *   editar    → mostra o formulário preenchido com uma cidade existente (&id=...)
+ *   atualizar → recebe o formulário de edição (POST) e grava as alterações (&id=...)
  */
 class CidadeControlador extends Controlador
 {
@@ -107,6 +108,61 @@ class CidadeControlador extends Controlador
             'titulo' => 'Editar cidade',
             'cidade' => $cidade,
             'erro'   => null,
+        ]);
+    }
+
+    /**
+     * Recebe o formulário de edição e grava as alterações da cidade.
+     * URL: index.php?pagina=cidades&acao=atualizar&id=3 (POST)
+     *
+     * Deu certo: volta para a listagem com o aviso.
+     * Deu erro: mostra o formulário de novo, com a mensagem e o que foi digitado.
+     */
+    public function atualizar(): void
+    {
+        // O id vem na URL do formulário (action="...&acao=atualizar&id=3").
+        $id = (int) ($_GET['id'] ?? 0);
+
+        // Só aceita o envio do formulário (POST). Quem abrir pela URL vai para a edição.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirecionar("index.php?pagina=cidades&acao=editar&id=$id");
+        }
+
+        // A cidade precisa existir: o UPDATE de um id inexistente não dá erro,
+        // só não muda nada, e o usuário veria um "atualizada" falso.
+        if (Cidade::buscar($id) === null) {
+            $this->definirMensagem('Cidade não encontrada.', 'erro');
+            $this->redirecionar('index.php?pagina=cidades');
+        }
+
+        // 1. Lê os campos e tira os espaços das pontas (igual ao salvar).
+        $nome = is_string($_POST['nome'] ?? null) ? trim($_POST['nome']) : '';
+        $uf   = is_string($_POST['uf'] ?? null) ? trim($_POST['uf']) : '';
+
+        // 2. Valida com as mesmas regras do cadastro.
+        $erro = $this->validar($nome, $uf);
+
+        // 3. Sem erro de validação: tenta gravar.
+        if ($erro === null) {
+            try {
+                Cidade::atualizar($id, $nome, $uf);
+                $this->definirMensagem("Cidade $nome/$uf atualizada com sucesso.");
+                $this->redirecionar('index.php?pagina=cidades');
+            } catch (mysqli_sql_exception $e) {
+                // 1062: o novo nome + UF já pertence a OUTRA cidade (RN13).
+                if ($e->getCode() !== 1062) {
+                    throw $e;
+                }
+                $erro = "Já existe outra cidade $nome/$uf cadastrada.";
+            }
+        }
+
+        // 4. Teve erro: formulário de novo. O 'id' faz o formulário continuar
+        // enviando para "atualizar" (sem ele, viraria um cadastro novo).
+        $this->renderizar('cidades/formulario', [
+            'titulo' => 'Editar cidade',
+            'cidade' => ['id' => $id, 'nome' => $nome, 'uf' => $uf],
+            'erro'   => $erro,
         ]);
     }
 
