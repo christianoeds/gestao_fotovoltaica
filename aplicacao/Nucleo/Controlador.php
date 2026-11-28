@@ -48,4 +48,18 @@ abstract class Controlador
 
         require RAIZ . '/aplicacao/Visoes/comum/layout.php';
     }
+
+    /**
+     * Manda o navegador abrir outra página e encerra a execução.
+     *
+     * Usado depois de gravar algo (POST), para o navegador sair da página do
+     * formulário e não reenviar os dados se o usuário apertar F5.
+     *
+     * @param string $destino endereço da página (ex.: 'index.php?pagina=cidades')
+     */
+    protected function redirecionar(string $destino): void
+    {
+        header('Location: ' . $destino);
+        exit;
+    }
 }
