@@ -35,6 +35,7 @@
                 <tr>
                     <th class="px-4 py-3 font-semibold">Nome</th>
                     <th class="w-20 px-4 py-3 font-semibold">UF</th>
+                    <th class="w-px whitespace-nowrap px-4 py-3 text-right font-semibold">Ações</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -42,6 +43,16 @@
                     <tr class="hover:bg-slate-50">
                         <td class="px-4 py-3 text-slate-900"><?= htmlspecialchars($cidade['nome']) ?></td>
                         <td class="px-4 py-3 text-slate-600"><?= htmlspecialchars($cidade['uf']) ?></td>
+                        <td class="px-4 py-2 text-right">
+                            <a
+                                href="index.php?pagina=cidades&acao=editar&id=<?= (int) $cidade['id'] ?>"
+                                title="Editar"
+                                aria-label="Editar <?= htmlspecialchars($cidade['nome']) ?>"
+                                class="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:border-amber-400 hover:bg-amber-100 hover:text-slate-900"
+                            >
+                                <i data-lucide="pencil" class="size-4"></i>
+                            </a>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
