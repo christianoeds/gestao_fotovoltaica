@@ -71,6 +71,7 @@ class CidadeControlador extends Controlador
         if ($erro === null) {
             try {
                 Cidade::inserir($nome, $uf);
+                $this->definirMensagem("Cidade $nome/$uf cadastrada com sucesso.");
                 $this->redirecionar('index.php?pagina=cidades');
             } catch (mysqli_sql_exception $e) {
                 // 1062 = entrada duplicada: a chave única (nome, uf) recusou (RN13).
