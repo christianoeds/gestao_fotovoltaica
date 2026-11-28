@@ -9,6 +9,7 @@
  *   salvar    → recebe o formulário (POST) e grava a cidade nova
  *   editar    → mostra o formulário preenchido com uma cidade existente (&id=...)
  *   atualizar → recebe o formulário de edição (POST) e grava as alterações (&id=...)
+ *   excluir   → exclui uma cidade (POST, &id=...)
  */
 class CidadeControlador extends Controlador
 {
@@ -164,6 +165,50 @@ class CidadeControlador extends Controlador
             'cidade' => ['id' => $id, 'nome' => $nome, 'uf' => $uf],
             'erro'   => $erro,
         ]);
+    }
+
+    /**
+     * Exclui uma cidade e volta para a listagem com o aviso do resultado.
+     * URL: index.php?pagina=cidades&acao=excluir&id=3 (POST)
+     *
+     * Cidade em uso por pessoas ou obras não pode ser excluída (ON DELETE RESTRICT).
+     */
+    public function excluir(): void
+    {
+        $id = (int) ($_GET['id'] ?? 0);
+
+        // Excluir altera dados: só por POST (um botão de formulário), nunca por um link.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirecionar('index.php?pagina=cidades');
+        }
+
+        // Busca antes para avisar se não existir e para usar o nome no aviso.
+        $cidade = Cidade::buscar($id);
+
+        if ($cidade === null) {
+            $this->definirMensagem('Cidade não encontrada.', 'erro');
+            $this->redirecionar('index.php?pagina=cidades');
+        }
+
+        $descricao = $cidade['nome'] . '/' . $cidade['uf'];
+
+        try {
+            Cidade::excluir($id);
+            $this->definirMensagem("Cidade $descricao excluída com sucesso.");
+        } catch (mysqli_sql_exception $e) {
+            // 1451 = a chave estrangeira recusou: há pessoas ou obras nesta cidade.
+            // Qualquer outro erro do banco segue para a página de erro.
+            if ($e->getCode() !== 1451) {
+                throw $e;
+            }
+            $this->definirMensagem(
+                "A cidade $descricao não pode ser excluída porque há pessoas ou obras cadastradas nela.",
+                'erro'
+            );
+        }
+
+        // Nos dois casos (excluiu ou não), volta para a listagem, que mostra o aviso.
+        $this->redirecionar('index.php?pagina=cidades');
     }
 
     /**
