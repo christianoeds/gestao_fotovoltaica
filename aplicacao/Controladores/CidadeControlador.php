@@ -14,17 +14,24 @@
 class CidadeControlador extends Controlador
 {
     /**
-     * Lista todas as cidades.
+     * Lista as cidades, com filtro opcional pelo nome.
+     * URL: index.php?pagina=cidades&busca=sao
      */
     public function index(): void
     {
-        // 1. Pede os dados ao modelo.
-        $cidades = Cidade::listar();
+        // 1. Lê o texto da busca, que vem na URL (formulário GET).
+        // is_string: ignora o que não for texto (ex.: busca[]=x).
+        $busca = is_string($_GET['busca'] ?? null) ? trim($_GET['busca']) : '';
 
-        // 2. Entrega os dados para a visão mostrar.
+        // 2. Pede os dados ao modelo (busca vazia traz todas).
+        $cidades = Cidade::listar($busca);
+
+        // 3. Entrega os dados para a visão mostrar.
+        // A busca volta para a visão para o campo continuar preenchido.
         $this->renderizar('cidades/index', [
             'titulo'  => 'Cidades',
             'cidades' => $cidades,
+            'busca'   => $busca,
         ]);
     }
 
