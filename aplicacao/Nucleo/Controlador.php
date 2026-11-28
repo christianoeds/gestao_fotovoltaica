@@ -3,8 +3,11 @@
 /**
  * Classe base dos controladores.
  *
- * Todo controlador do sistema herda desta classe para usar os métodos comuns.
- * Por enquanto, só o renderizar(), que monta a tela dentro do layout.
+ * Todo controlador do sistema herda desta classe para usar os métodos comuns:
+ *   renderizar()      monta a tela dentro do layout
+ *   redirecionar()    manda o navegador para outra página
+ *   definirMensagem() guarda um aviso para a próxima página (ex.: "Cidade cadastrada")
+ *   retirarMensagem() pega o aviso guardado e o apaga da sessão
  *
  * Uso dentro de um controlador:
  *   $this->renderizar('cidades/index', [
@@ -29,6 +32,10 @@ abstract class Controlador
         if (!is_file($arquivoVisao)) {
             throw new RuntimeException("Visão não encontrada: $visao");
         }
+
+        // Aviso guardado antes de um redirecionamento (ou null, se não houver).
+        // Sai da sessão aqui, então aparece uma vez só. Quem mostra é o layout.
+        $mensagem = $this->retirarMensagem();
 
         // Transforma cada chave do array em uma variável.
         // EXTR_SKIP: não sobrescreve variáveis que já existem aqui ($visao, $arquivoVisao...).
@@ -61,5 +68,35 @@ abstract class Controlador
     {
         header('Location: ' . $destino);
         exit;
+    }
+
+    /**
+     * Guarda um aviso na sessão para ser mostrado na próxima página.
+     *
+     * Usado antes de redirecionar: o aviso "sobrevive" ao redirecionamento
+     * e aparece na página seguinte.
+     *
+     * @param string $texto o aviso (ex.: 'Cidade cadastrada com sucesso.')
+     * @param string $tipo  'sucesso' (verde) ou 'erro' (vermelho)
+     */
+    protected function definirMensagem(string $texto, string $tipo = 'sucesso'): void
+    {
+        $_SESSION['mensagem'] = [
+            'texto' => $texto,
+            'tipo'  => $tipo,
+        ];
+    }
+
+    /**
+     * Pega o aviso guardado na sessão e o apaga de lá, para que apareça uma vez só.
+     *
+     * @return array|null ['texto' => ..., 'tipo' => ...], ou null se não houver aviso
+     */
+    protected function retirarMensagem(): ?array
+    {
+        $mensagem = $_SESSION['mensagem'] ?? null;
+        unset($_SESSION['mensagem']);
+
+        return $mensagem;
     }
 }
