@@ -38,7 +38,7 @@ spl_autoload_register(function (string $classe): void {
 // Só o que está nesta lista pode ser acessado pela URL.
 $rotas = [
     'inicio'  => ['InicioControlador', ['index']],
-    'cidades' => ['CidadeControlador', ['index', 'criar']],
+    'cidades' => ['CidadeControlador', ['index', 'criar', 'salvar']],
 ];
 
 // 3. Execução da página pedida
