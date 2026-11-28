@@ -43,15 +43,35 @@
                     <tr class="hover:bg-slate-50">
                         <td class="px-4 py-3 text-slate-900"><?= htmlspecialchars($cidade['nome']) ?></td>
                         <td class="px-4 py-3 text-slate-600"><?= htmlspecialchars($cidade['uf']) ?></td>
-                        <td class="px-4 py-2 text-right">
-                            <a
-                                href="index.php?pagina=cidades&acao=editar&id=<?= (int) $cidade['id'] ?>"
-                                title="Editar"
-                                aria-label="Editar <?= htmlspecialchars($cidade['nome']) ?>"
-                                class="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:border-amber-400 hover:bg-amber-100 hover:text-slate-900"
-                            >
-                                <i data-lucide="pencil" class="size-4"></i>
-                            </a>
+                        <td class="px-4 py-2">
+                            <div class="flex justify-end gap-2">
+                                <a
+                                    href="index.php?pagina=cidades&acao=editar&id=<?= (int) $cidade['id'] ?>"
+                                    title="Editar"
+                                    aria-label="Editar <?= htmlspecialchars($cidade['nome']) ?>"
+                                    class="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:border-amber-400 hover:bg-amber-100 hover:text-slate-900"
+                                >
+                                    <i data-lucide="pencil" class="size-4"></i>
+                                </a>
+
+                                <!-- Excluir altera dados: é um formulário POST, não um link.
+                                     Antes de enviar, o navegador pede confirmação com o texto do data-confirmar. -->
+                                <form
+                                    method="post"
+                                    action="index.php?pagina=cidades&acao=excluir&id=<?= (int) $cidade['id'] ?>"
+                                    data-confirmar="Excluir a cidade <?= htmlspecialchars($cidade['nome'] . '/' . $cidade['uf']) ?>?"
+                                    onsubmit="return confirm(this.dataset.confirmar)"
+                                >
+                                    <button
+                                        type="submit"
+                                        title="Excluir"
+                                        aria-label="Excluir <?= htmlspecialchars($cidade['nome']) ?>"
+                                        class="inline-flex size-8 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:border-red-400 hover:bg-red-50 hover:text-red-700"
+                                    >
+                                        <i data-lucide="trash-2" class="size-4"></i>
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 <?php endforeach; ?>

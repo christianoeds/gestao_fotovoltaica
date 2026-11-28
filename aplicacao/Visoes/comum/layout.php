@@ -58,6 +58,14 @@ $paginaAtual = $_GET['pagina'] ?? 'inicio';
         @custom-variant recolhido (&:where([data-menu=recolhido] *));
         /* aberto: vale quando o <html> tem data-mobile="aberto" (menu aberto no celular) */
         @custom-variant aberto (&:where([data-mobile=aberto] *));
+
+        /* O Tailwind 4 deixa os <button> com o cursor de seta; aqui todos
+           os botões (excluir, salvar, menu...) mostram a mãozinha. */
+        @layer base {
+            button:not(:disabled) {
+                cursor: pointer;
+            }
+        }
     </style>
 
     <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
