@@ -33,6 +33,7 @@
         <table class="w-full text-left text-sm">
             <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
+                    <th class="w-px whitespace-nowrap px-4 py-3 text-right font-semibold">#</th>
                     <th class="px-4 py-3 font-semibold">Nome</th>
                     <th class="w-20 px-4 py-3 font-semibold">UF</th>
                     <th class="w-px whitespace-nowrap px-4 py-3 text-right font-semibold">Ações</th>
@@ -41,6 +42,7 @@
             <tbody class="divide-y divide-slate-100">
                 <?php foreach ($cidades as $cidade): ?>
                     <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 text-right tabular-nums text-slate-500"><?= (int) $cidade['id'] ?></td>
                         <td class="px-4 py-3 text-slate-900"><?= htmlspecialchars($cidade['nome']) ?></td>
                         <td class="px-4 py-3 text-slate-600"><?= htmlspecialchars($cidade['uf']) ?></td>
                         <td class="px-4 py-2">

@@ -27,22 +27,37 @@ class Cidade
     ];
 
     /**
-     * Devolve todas as cidades, ordenadas por UF e depois por nome.
+     * Devolve as cidades, ordenadas por UF e depois por nome.
      *
+     * Com $busca, traz só as cidades cujo nome contém o texto, em qualquer
+     * posição. A collation da coluna (utf8mb4_unicode_ci) ignora maiúsculas
+     * e acentos: "sao" encontra "São Paulo".
+     *
+     * @param string $busca parte do nome para filtrar; vazio traz todas
      * @return array lista de cidades; cada uma é um array com
      *               as chaves 'id', 'nome' e 'uf'
      */
-    public static function listar(): array
+    public static function listar(string $busca = ''): array
     {
         $bd = Conexao::obter();
 
         $sql = 'SELECT id, nome, uf
                 FROM cidade
+                WHERE nome LIKE ?
                 ORDER BY uf, nome';
 
-        $resultado = $bd->query($sql);
+        // No LIKE, % quer dizer "qualquer texto" e _ quer dizer "qualquer letra".
+        // addcslashes põe uma \ antes desses símbolos se o usuário digitá-los,
+        // para serem procurados como texto comum.
+        // Os % das pontas: o texto pode estar no começo, no meio ou no fim do nome.
+        // Busca vazia vira '%', que traz todas as cidades.
+        $padrao = '%' . addcslashes($busca, '%_\\') . '%';
 
-        return $resultado->fetch_all(MYSQLI_ASSOC);
+        $comando = $bd->prepare($sql);
+        $comando->bind_param('s', $padrao);
+        $comando->execute();
+
+        return $comando->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
     /**
