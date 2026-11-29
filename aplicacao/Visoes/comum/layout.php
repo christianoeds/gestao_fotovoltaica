@@ -91,6 +91,15 @@ $paginaAtual = $_GET['pagina'] ?? 'inicio';
             --depth: 0;  /* 0 = sem sombra/relevo nos botões (visual reto, como hoje) */
             --noise: 0;
         }
+
+        /* Campo com foco (cursor dentro): contorno âmbar em vez do escuro padrão.
+           O daisyUI desenha o contorno com a variável --input-color. */
+        .input:focus,
+        .input:focus-within,
+        .select:focus,
+        .select:focus-within {
+            --input-color: var(--color-primary);
+        }
     </style>
 
     <script>
@@ -121,42 +130,57 @@ $paginaAtual = $_GET['pagina'] ?? 'inicio';
 
     <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased">
+<!-- bg-base-200 / text-base-content: cores do tema (fundo cinza-claro e texto escuro) -->
+<body class="bg-base-200 text-base-content antialiased">
 <div class="min-h-screen md:flex">
 
     <!-- Fundo escuro atrás do menu, só no celular -->
     <div id="fundo-menu" class="fixed inset-0 z-30 hidden bg-black/40 aberto:block md:hidden"></div>
 
-    <!-- Barra lateral -->
-    <aside class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-slate-900 text-slate-300 transition-all duration-200
+    <!-- Barra lateral. bg-neutral / text-neutral-content: o azul-escuro do tema.
+         O abrir/recolher continua com as variantes "aberto" e "recolhido" (e o JS no fim da página). -->
+    <aside class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-neutral text-neutral-content transition-all duration-200
                   aberto:translate-x-0
                   md:sticky md:top-0 md:h-screen md:translate-x-0 md:recolhido:w-16">
 
-        <div class="flex h-14 items-center gap-3 border-b border-white/10 px-4">
-            <i data-lucide="sun" class="size-6 shrink-0 text-amber-400"></i>
+        <div class="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 px-4">
+            <i data-lucide="sun" class="size-6 shrink-0 text-primary"></i>
             <span class="whitespace-nowrap font-semibold text-white md:recolhido:hidden">Gestão Fotovoltaica</span>
         </div>
 
-        <nav class="flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-2">
-            <?php foreach ($itensMenu as $pagina => [$rotulo, $icone]): ?>
-                <a href="index.php?pagina=<?= $pagina ?>"
-                   title="<?= $rotulo ?>"
-                   class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm
-                          <?= $pagina === $paginaAtual
-                              ? 'bg-amber-400 font-semibold text-slate-900'
-                              : 'hover:bg-white/10 hover:text-white' ?>">
-                    <i data-lucide="<?= $icone ?>" class="size-5 shrink-0"></i>
-                    <span class="md:recolhido:hidden"><?= $rotulo ?></span>
-                </a>
-            <?php endforeach; ?>
+        <nav class="flex-1 overflow-y-auto overflow-x-hidden">
+            <!-- menu: lista de navegação do daisyUI (um <li> por item).
+                 As duas variáveis trocam a cor do item ativo (menu-active) para o âmbar do tema. -->
+            <ul class="menu w-full gap-1 [--menu-active-bg:var(--color-primary)] [--menu-active-fg:var(--color-primary-content)]">
+                <?php foreach ($itensMenu as $pagina => [$rotulo, $icone]): ?>
+                    <li>
+                        <a
+                            href="index.php?pagina=<?= $pagina ?>"
+                            title="<?= $rotulo ?>"
+                            class="gap-3 whitespace-nowrap py-2 <?= $pagina === $paginaAtual
+                                ? 'menu-active font-semibold'
+                                : 'hover:bg-white/10 hover:text-white' ?>"
+                        >
+                            <i data-lucide="<?= $icone ?>" class="size-5 shrink-0"></i>
+                            <span class="md:recolhido:hidden"><?= $rotulo ?></span>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
         </nav>
     </aside>
 
     <!-- Barra do topo e conteúdo -->
     <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4">
-            <button id="botao-menu" type="button" aria-label="Abrir ou recolher o menu"
-                    class="rounded-md p-2 text-slate-600 hover:bg-slate-100">
+        <!-- navbar: barra do daisyUI. min-h-14: mesma altura do topo da barra lateral. -->
+        <header class="navbar sticky top-0 z-20 min-h-14 gap-3 border-b border-base-300 bg-base-100 px-4">
+            <!-- btn-ghost: botão sem fundo; btn-square: quadrado, do tamanho do ícone -->
+            <button
+                id="botao-menu"
+                type="button"
+                aria-label="Abrir ou recolher o menu"
+                class="btn btn-ghost btn-square btn-sm"
+            >
                 <i data-lucide="panel-left" class="size-5"></i>
             </button>
             <h1 class="text-lg font-semibold"><?= htmlspecialchars($titulo ?? 'Início') ?></h1>
@@ -165,21 +189,20 @@ $paginaAtual = $_GET['pagina'] ?? 'inicio';
         <main class="flex-1 p-4 md:p-6">
             <?php if (!empty($mensagem)): ?>
                 <?php $ehErro = $mensagem['tipo'] === 'erro'; ?>
-                <!-- Aviso da página anterior: verde (sucesso) ou vermelho (erro) -->
+                <!-- Aviso da página anterior. alert-soft: fundo clarinho com o texto na cor do aviso;
+                     alert-success (verde) ou alert-error (vermelho). -->
                 <div
                     id="aviso"
                     role="alert"
-                    class="mb-4 flex items-start gap-3 rounded-md border px-4 py-3 text-sm <?= $ehErro
-                        ? 'border-red-200 bg-red-50 text-red-700'
-                        : 'border-emerald-200 bg-emerald-50 text-emerald-700' ?>"
+                    class="alert alert-soft mb-4 <?= $ehErro ? 'alert-error' : 'alert-success' ?>"
                 >
-                    <i data-lucide="<?= $ehErro ? 'circle-alert' : 'circle-check' ?>" class="mt-0.5 size-4 shrink-0"></i>
-                    <span class="flex-1"><?= htmlspecialchars($mensagem['texto']) ?></span>
+                    <i data-lucide="<?= $ehErro ? 'circle-alert' : 'circle-check' ?>" class="size-4 shrink-0"></i>
+                    <span><?= htmlspecialchars($mensagem['texto']) ?></span>
                     <button
                         id="fechar-aviso"
                         type="button"
                         aria-label="Fechar aviso"
-                        class="-m-1 rounded p-1 hover:bg-black/5"
+                        class="btn btn-ghost btn-square btn-xs"
                     >
                         <i data-lucide="x" class="size-4"></i>
                     </button>
@@ -189,7 +212,7 @@ $paginaAtual = $_GET['pagina'] ?? 'inicio';
             <?= $conteudo ?? '' ?>
         </main>
 
-        <footer class="px-6 py-4 text-center text-xs text-slate-500">
+        <footer class="px-6 py-4 text-center text-xs text-base-content/60">
             Gestão Fotovoltaica · Trabalho final de Banco de Dados
         </footer>
     </div>

@@ -1,11 +1,13 @@
 <?php
 /**
- * Visão do formulário de cidade (cadastrar e, mais tarde, editar).
+ * Visão do formulário de cidade (cadastrar e editar).
  *
  * Variáveis recebidas do CidadeControlador:
  *   $cidade  dados para preencher os campos: 'nome' e 'uf'
  *            (vazio ao cadastrar; ao editar, também terá o 'id')
  *   $erro    mensagem de erro para mostrar acima do formulário, ou null
+ *
+ * Componentes do daisyUI usados: alert, card, fieldset, input, select e btn.
  */
 
 /** @var array $cidade */
@@ -21,68 +23,83 @@ $destino  = $editando
 <div class="max-w-xl">
 
     <?php if (!empty($erro)): ?>
-        <div class="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            <i data-lucide="circle-alert" class="mt-0.5 size-4 shrink-0"></i>
+        <!-- alert-soft alert-error: fundo vermelho clarinho, igual ao aviso do layout -->
+        <div
+            role="alert"
+            class="alert alert-soft alert-error mb-4"
+        >
+            <i data-lucide="circle-alert" class="size-4 shrink-0"></i>
             <span><?= htmlspecialchars($erro) ?></span>
         </div>
     <?php endif; ?>
 
+    <!-- card: caixa branca arredondada com sombra; o card-body dá o espaço interno -->
     <form
         method="post"
         action="<?= $destino ?>"
-        class="space-y-5 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+        class="card bg-base-100 shadow-sm"
     >
+        <div class="card-body gap-4">
 
-        <div>
-            <label
-                for="nome"
-                class="mb-1 block text-sm font-medium text-slate-700"
-            >
-                Nome
-            </label>
-            <input
-                type="text"
-                id="nome"
-                name="nome"
-                required
-                maxlength="60"
-                autofocus
-                value="<?= htmlspecialchars($cidade['nome'] ?? '') ?>"
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-200"
-            >
-        </div>
+            <!-- fieldset: agrupa o título do campo (fieldset-legend) e o campo -->
+            <fieldset class="fieldset">
+                <label
+                    for="nome"
+                    class="fieldset-legend"
+                >
+                    Nome
+                </label>
+                <input
+                    type="text"
+                    id="nome"
+                    name="nome"
+                    required
+                    maxlength="60"
+                    autofocus
+                    value="<?= htmlspecialchars($cidade['nome'] ?? '') ?>"
+                    class="input w-full"
+                >
+            </fieldset>
 
-        <div>
-            <label for="uf" class="mb-1 block text-sm font-medium text-slate-700">UF</label>
-            <select
-                id="uf"
-                name="uf"
-                required
-                class="w-32 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-200"
-            >
-                <option value="">Selecione</option>
-                <?php foreach (Cidade::UFS as $sigla): ?>
-                    <option value="<?= $sigla ?>" <?= ($cidade['uf'] ?? '') === $sigla ? 'selected' : '' ?>>
-                        <?= $sigla ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
+            <fieldset class="fieldset">
+                <label
+                    for="uf"
+                    class="fieldset-legend"
+                >
+                    UF
+                </label>
+                <select
+                    id="uf"
+                    name="uf"
+                    required
+                    class="select w-32"
+                >
+                    <option value="">Selecione</option>
+                    <?php foreach (Cidade::UFS as $sigla): ?>
+                        <option value="<?= $sigla ?>" <?= ($cidade['uf'] ?? '') === $sigla ? 'selected' : '' ?>>
+                            <?= $sigla ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </fieldset>
 
-        <div class="flex items-center gap-3 border-t border-slate-100 pt-5">
-            <button
-                type="submit"
-                class="inline-flex items-center gap-2 rounded-md bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-300"
-            >
-                <i data-lucide="save" class="size-4"></i>
-                Salvar
-            </button>
-            <a
-                href="index.php?pagina=cidades"
-                class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
-            >
-                Cancelar
-            </a>
+            <!-- card-actions: a linha dos botões, separada dos campos por uma borda -->
+            <div class="card-actions mt-2 items-center border-t border-base-300 pt-5">
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                >
+                    <i data-lucide="save" class="size-4"></i>
+                    Salvar
+                </button>
+                <!-- btn-ghost: botão sem fundo, que só fica cinza ao passar o mouse -->
+                <a
+                    href="index.php?pagina=cidades"
+                    class="btn btn-ghost"
+                >
+                    Cancelar
+                </a>
+            </div>
         </div>
     </form>
 </div>

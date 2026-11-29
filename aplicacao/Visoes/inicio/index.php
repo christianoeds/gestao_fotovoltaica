@@ -16,8 +16,8 @@ $atalhos = [
 ];
 ?>
 <section class="mb-6">
-    <h2 class="text-2xl font-semibold text-slate-900">Bem-vindo à Gestão Fotovoltaica</h2>
-    <p class="mt-1 text-slate-600">
+    <h2 class="text-2xl font-semibold">Bem-vindo à Gestão Fotovoltaica</h2>
+    <p class="mt-1 text-base-content/70">
         Sistema para acompanhar obras de energia solar: clientes, engenheiros,
         equipamentos e concessionárias. Escolha uma área abaixo ou use o menu ao lado.
     </p>
@@ -25,15 +25,19 @@ $atalhos = [
 
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <?php foreach ($atalhos as $pagina => [$tituloAtalho, $descricao, $icone]): ?>
-        <a href="index.php?pagina=<?= $pagina ?>"
-           class="group rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition
-                  hover:border-amber-400 hover:shadow-md">
-            <div class="mb-3 inline-flex rounded-md bg-amber-100 p-2 text-amber-600
-                        group-hover:bg-amber-400 group-hover:text-slate-900">
-                <i data-lucide="<?= $icone ?>" class="size-6"></i>
+        <!-- card do daisyUI. group: o hover no card inteiro muda a cor do ícone (group-hover) -->
+        <a
+            href="index.php?pagina=<?= $pagina ?>"
+            class="card group border border-base-300 bg-base-100 shadow-sm transition hover:border-primary hover:shadow-md"
+        >
+            <div class="card-body">
+                <!-- Ícone num quadrado âmbar clarinho (primary/20), que fica âmbar forte no hover -->
+                <div class="mb-1 inline-flex w-fit rounded-field bg-primary/20 p-2 group-hover:bg-primary group-hover:text-primary-content">
+                    <i data-lucide="<?= $icone ?>" class="size-6"></i>
+                </div>
+                <h3 class="card-title text-base"><?= $tituloAtalho ?></h3>
+                <p class="text-sm text-base-content/70"><?= $descricao ?></p>
             </div>
-            <h3 class="font-semibold text-slate-900"><?= $tituloAtalho ?></h3>
-            <p class="mt-1 text-sm text-slate-600"><?= $descricao ?></p>
         </a>
     <?php endforeach; ?>
 </div>
