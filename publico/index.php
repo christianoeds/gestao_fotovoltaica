@@ -37,9 +37,10 @@ spl_autoload_register(function (string $classe): void {
 // 2. Rotas: as páginas que existem e as ações permitidas em cada uma
 // Só o que está nesta lista pode ser acessado pela URL.
 $rotas = [
-    'inicio'      => ['InicioControlador', ['index']],
-    'cidades'     => ['CidadeControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
-    'fabricantes' => ['FabricanteControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
+    'inicio'          => ['InicioControlador', ['index']],
+    'cidades'         => ['CidadeControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
+    'fabricantes'     => ['FabricanteControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
+    'concessionarias' => ['ConcessionariaControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
 ];
 
 // 3. Execução da página pedida
