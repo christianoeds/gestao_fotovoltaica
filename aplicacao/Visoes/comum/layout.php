@@ -9,8 +9,9 @@
  *   $mensagem  aviso vindo da página anterior, ou null
  *              (['texto' => ..., 'tipo' => 'sucesso' ou 'erro'], do Controlador::renderizar)
  *
- * Estilo com Tailwind CSS e ícones com Lucide, os dois pelo CDN
- * (precisam de internet).
+ * Estilo com Tailwind CSS + daisyUI (componentes prontos: btn, input, table...)
+ * e ícones com Lucide, todos pelo CDN (precisam de internet).
+ * As cores dos componentes vêm do tema "solar", definido no <head>.
  *
  * Barra lateral:
  *   - no computador (tela md ou maior), encolhe para mostrar só os ícones;
@@ -36,11 +37,61 @@ $itensMenu = [
 $paginaAtual = $_GET['pagina'] ?? 'inicio';
 ?>
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="solar">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($titulo ?? 'Início') ?> | Gestão Fotovoltaica</title>
+
+    <!-- daisyUI: classes de componentes (btn, input, table, alert...) feitas com Tailwind. -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5.7.50/daisyui.css" rel="stylesheet">
+
+    <style>
+        /* Tema "solar" do daisyUI, ativado pelo data-theme="solar" do <html>.
+           Cada variável é uma cor que os componentes usam (ex.: btn-primary usa
+           --color-primary). Os valores são as mesmas cores do Tailwind que o
+           sistema já usa, para o visual continuar igual. */
+        [data-theme="solar"] {
+            color-scheme: light;
+
+            /* Fundos e texto */
+            --color-base-100: oklch(100% 0 0);             /* white: caixas, tabelas, campos */
+            --color-base-200: oklch(96.8% 0.007 247.896);  /* slate-100: fundo da página */
+            --color-base-300: oklch(92.9% 0.013 255.508);  /* slate-200: bordas */
+            --color-base-content: oklch(27.9% 0.041 260.031); /* slate-800: texto */
+
+            /* Cor principal: o âmbar do sol (botões Salvar, Novo...) */
+            --color-primary: oklch(82.8% 0.189 84.429);         /* amber-400 */
+            --color-primary-content: oklch(20.8% 0.042 265.755); /* slate-900: texto sobre o âmbar */
+
+            --color-secondary: oklch(37.2% 0.044 257.287);       /* slate-700 */
+            --color-secondary-content: oklch(98.4% 0.003 247.858);
+            --color-accent: oklch(87.9% 0.169 91.605);           /* amber-300 */
+            --color-accent-content: oklch(20.8% 0.042 265.755);
+            --color-neutral: oklch(20.8% 0.042 265.755);         /* slate-900: barra lateral */
+            --color-neutral-content: oklch(86.9% 0.022 252.894); /* slate-300 */
+
+            /* Avisos */
+            --color-info: oklch(58.8% 0.158 241.966);    /* sky-600 */
+            --color-info-content: oklch(100% 0 0);
+            --color-success: oklch(59.6% 0.145 163.225); /* emerald-600 */
+            --color-success-content: oklch(100% 0 0);
+            --color-warning: oklch(76.9% 0.188 70.08);   /* amber-500 */
+            --color-warning-content: oklch(20.8% 0.042 265.755);
+            --color-error: oklch(57.7% 0.245 27.325);    /* red-600 */
+            --color-error-content: oklch(100% 0 0);
+
+            /* Cantos e tamanhos (iguais ao rounded-md / rounded-lg de hoje) */
+            --radius-selector: 0.375rem; /* checkbox, toggle, badge */
+            --radius-field: 0.375rem;    /* botões e campos */
+            --radius-box: 0.5rem;        /* caixas, cards, modais */
+            --size-selector: 0.25rem;
+            --size-field: 0.25rem;
+            --border: 1px;
+            --depth: 0;  /* 0 = sem sombra/relevo nos botões (visual reto, como hoje) */
+            --noise: 0;
+        }
+    </style>
 
     <script>
         // Aplica o estado salvo antes de a tela ser desenhada,
