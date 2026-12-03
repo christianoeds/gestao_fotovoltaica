@@ -10,13 +10,19 @@
  *   $cidades  lista de cidades para o <select>, ordenada por UF e nome;
  *             cada uma com 'id', 'nome' e 'uf'
  *   $erro     mensagem de erro para mostrar acima do formulário, ou null
+ *   $origem   forma de cadastro (a aba escolhida): 'nova' (pessoa nova, todos os campos)
+ *             ou 'engenheiro' (aproveitar um engenheiro já cadastrado, RN12)
+ *   $engenheiros  na aba 'engenheiro': os engenheiros que ainda não são clientes
+ *             (Engenheiro::listarSemCliente), com 'pessoa_id', 'nome', 'crea', 'cidade' e 'uf'
  *
- * Componentes do daisyUI usados: alert, card, fieldset, input, select, divider e btn.
+ * Componentes do daisyUI usados: tabs, alert, card, fieldset, input, select, divider e btn.
  */
 
 /** @var array $cliente */
 /** @var array $cidades */
 /** @var string|null $erro */
+/** @var string $origem */
+/** @var array $engenheiros */
 
 // Sem id: é um cliente novo (ação "salvar").
 // Com id: é um cliente existente (ação "atualizar").
@@ -30,6 +36,9 @@ $destino  = $editando
 // no formulário de equipamentos.
 $cidadeAtual = (string) ($cliente['cidade_id'] ?? '');
 
+// Engenheiro escolhido na aba "Engenheiro já cadastrado" (quando o formulário volta com erro).
+$pessoaAtual = (string) ($cliente['pessoa_id'] ?? '');
+
 // Agrupa as cidades por UF para o <optgroup>: ['GO' => [...], 'MG' => [...], ...].
 // Como o modelo já devolve ordenado por UF e nome, os grupos saem em ordem.
 $cidadesPorUf = [];
@@ -38,6 +47,33 @@ foreach ($cidades as $cidade) {
 }
 ?>
 <div class="max-w-2xl">
+
+    <?php if (!$editando): ?>
+        <!-- Abas: as duas formas de cadastrar um cliente (UC01, passo 2).
+             tabs tabs-box do daisyUI: abas dentro de uma caixa; tab-active marca a aba atual,
+             e o fundo âmbar (bg-primary) a destaca, já que a caixa também é branca.
+             Cada aba é um link comum: trocar de aba abre a página de novo, com outro "origem". -->
+        <div role="tablist" class="tabs tabs-box mb-4 w-fit bg-base-100 shadow-sm">
+            <a
+                role="tab"
+                href="index.php?pagina=clientes&acao=criar"
+                class="tab gap-2 <?= $origem === 'nova' ? 'tab-active bg-primary font-semibold text-primary-content' : '' ?>"
+            >
+                <i data-lucide="user-plus" class="size-4"></i>
+                Pessoa nova
+            </a>
+            <a
+                role="tab"
+                href="index.php?pagina=clientes&acao=criar&origem=engenheiro"
+                class="tab gap-2 <?= $origem === 'engenheiro' ? 'tab-active bg-primary font-semibold text-primary-content' : '' ?>"
+            >
+                <i data-lucide="user-cog" class="size-4"></i>
+                <!-- No celular, só "Engenheiro", para as duas abas caberem na mesma linha.
+                     O texto fica num <span> só: o gap-2 da aba separaria os pedaços. -->
+                <span>Engenheiro<span class="hidden sm:inline"> já cadastrado</span></span>
+            </a>
+        </div>
+    <?php endif; ?>
 
     <?php if (!empty($erro)): ?>
         <div
@@ -63,6 +99,106 @@ foreach ($cidades as $cidade) {
             </span>
         </div>
     <?php endif; ?>
+
+    <?php if ($origem === 'engenheiro'): ?>
+
+        <!-- ===== Aba "Engenheiro já cadastrado" (RN12) ===== -->
+
+        <?php if (empty($engenheiros)): ?>
+            <!-- Lista vazia: não há engenheiro que ainda não seja cliente. -->
+            <div class="rounded-box border border-dashed border-base-300 bg-base-100 p-8 text-center text-base-content/60">
+                Todos os engenheiros já estão cadastrados como clientes.
+                <a href="index.php?pagina=clientes&acao=criar" class="link font-semibold">Cadastrar uma pessoa nova</a>.
+            </div>
+        <?php else: ?>
+            <form
+                method="post"
+                action="index.php?pagina=clientes&acao=salvar"
+                class="card bg-base-100 shadow-sm"
+            >
+                <!-- Campo escondido: avisa o controlador que é esta aba (vai no POST, não aparece na tela) -->
+                <input type="hidden" name="origem" value="engenheiro">
+
+                <div class="card-body gap-4">
+                    <p class="text-sm text-base-content/70">
+                        Nome, telefone, e-mail e endereço vêm do cadastro de engenheiros.
+                        Escolha o engenheiro e informe só o CPF.
+                    </p>
+
+                    <fieldset class="fieldset">
+                        <label
+                            for="pessoa_id"
+                            class="fieldset-legend"
+                        >
+                            Engenheiro
+                        </label>
+                        <!-- O value é o pessoa_id (não o id do engenheiro): é a pessoa que
+                             ganha a linha nova na tabela cliente (Cliente::inserirDePessoa). -->
+                        <select
+                            id="pessoa_id"
+                            name="pessoa_id"
+                            required
+                            autofocus
+                            class="select w-full"
+                        >
+                            <option value="">Selecione</option>
+                            <?php foreach ($engenheiros as $engenheiro): ?>
+                                <option
+                                    value="<?= (int) $engenheiro['pessoa_id'] ?>"
+                                    <?= (string) $engenheiro['pessoa_id'] === $pessoaAtual ? 'selected' : '' ?>
+                                >
+                                    <?= htmlspecialchars($engenheiro['nome']) ?>
+                                    (CREA <?= htmlspecialchars($engenheiro['crea']) ?>,
+                                    <?= htmlspecialchars($engenheiro['cidade']) ?>/<?= htmlspecialchars($engenheiro['uf']) ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="label whitespace-normal">Só aparecem os engenheiros que ainda não são clientes.</p>
+                    </fieldset>
+
+                    <fieldset class="fieldset">
+                        <label
+                            for="cpfCnpj"
+                            class="fieldset-legend"
+                        >
+                            CPF
+                        </label>
+                        <!-- Só CPF: engenheiro é pessoa física. maxlength 14 = "000.000.000-00". -->
+                        <input
+                            type="text"
+                            id="cpfCnpj"
+                            name="cpfCnpj"
+                            required
+                            maxlength="14"
+                            inputmode="numeric"
+                            placeholder="000.000.000-00"
+                            value="<?= htmlspecialchars($cliente['cpfCnpj'] ?? '') ?>"
+                            class="input w-full tabular-nums sm:w-60"
+                        >
+                    </fieldset>
+
+                    <div class="card-actions mt-2 items-center border-t border-base-300 pt-5">
+                        <button
+                            type="submit"
+                            class="btn btn-primary"
+                        >
+                            <i data-lucide="save" class="size-4"></i>
+                            Salvar
+                        </button>
+                        <a
+                            href="index.php?pagina=clientes"
+                            class="btn btn-ghost"
+                        >
+                            Cancelar
+                        </a>
+                    </div>
+                </div>
+            </form>
+        <?php endif; ?>
+
+    <?php else: ?>
+
+    <!-- ===== Aba "Pessoa nova" (e a edição): todos os campos ===== -->
 
     <?php if (empty($cidades)): ?>
         <!-- Sem cidades, o <select> ficaria vazio e não daria para salvar. -->
@@ -297,4 +433,6 @@ foreach ($cidades as $cidade) {
             </div>
         </div>
     </form>
+
+    <?php endif; ?>
 </div>

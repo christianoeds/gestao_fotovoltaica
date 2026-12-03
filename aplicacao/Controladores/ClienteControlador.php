@@ -40,15 +40,22 @@ class ClienteControlador extends PessoaControlador
     /**
      * Mostra o formulário vazio para cadastrar um cliente novo.
      * O formulário envia os dados para a ação "salvar".
+     *
+     * O cadastro tem duas formas (duas abas no formulário):
+     *   index.php?pagina=clientes&acao=criar                   → pessoa nova (todos os campos)
+     *   index.php?pagina=clientes&acao=criar&origem=engenheiro → aproveitar um engenheiro
+     *                                                            já cadastrado (RN12)
      */
     public function criar(): void
     {
-        $this->renderizarFormulario('Novo cliente', [], null);
+        $this->renderizarFormulario('Novo cliente', [], null, $this->lerOrigem($_GET));
     }
 
     /**
-     * Recebe o formulário de cliente novo e grava no banco
-     * (pessoa + cliente, numa transação feita pelo modelo).
+     * Recebe o formulário de cliente novo e grava no banco.
+     *
+     * Pessoa nova: grava pessoa + cliente, numa transação feita pelo modelo.
+     * Engenheiro já cadastrado: só cria a linha de cliente (salvarDeEngenheiro).
      *
      * Deu certo: volta para a listagem.
      * Deu erro: mostra o formulário de novo, com a mensagem e o que foi digitado.
@@ -58,6 +65,12 @@ class ClienteControlador extends PessoaControlador
         // Só aceita o envio do formulário (POST). Quem abrir pela URL vai para o formulário.
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->redirecionar('index.php?pagina=clientes&acao=criar');
+        }
+
+        // A aba "Engenheiro já cadastrado" envia um campo escondido origem=engenheiro.
+        if ($this->lerOrigem($_POST) === 'engenheiro') {
+            $this->salvarDeEngenheiro();
+            return;
         }
 
         // 1. Lê os campos como texto (é o que volta para o formulário se der erro).
@@ -224,19 +237,139 @@ class ClienteControlador extends PessoaControlador
     // -------------------------------------------------------------------------
 
     /**
+     * Cadastra como cliente um engenheiro que já existe (RN12, UC01 passo 2).
+     *
+     * Os dados de pessoa (nome, telefone, endereço...) já estão no banco: o
+     * formulário só envia qual engenheiro foi escolhido (pessoa_id) e o CPF.
+     * O modelo cria apenas a linha da tabela cliente (Cliente::inserirDePessoa).
+     */
+    private function salvarDeEngenheiro(): void
+    {
+        // 1. Lê os dois campos como texto (é o que volta para o formulário se der erro).
+        $campos = [];
+
+        foreach (['pessoa_id', 'cpfCnpj'] as $nome) {
+            $campos[$nome] = is_string($_POST[$nome] ?? null) ? trim($_POST[$nome]) : '';
+        }
+
+        // 2. Valida: o engenheiro precisa estar na lista dos que ainda não são clientes.
+        $engenheiro = $this->buscarEngenheiroDisponivel($campos['pessoa_id']);
+
+        if ($engenheiro === null) {
+            $erro = 'Selecione um engenheiro da lista.';
+        } else {
+            $erro = $this->validarCpfDeEngenheiro($campos['cpfCnpj']);
+        }
+
+        // 3. Sem erro de validação: tenta gravar.
+        if ($erro === null) {
+            try {
+                Cliente::inserirDePessoa(
+                    (int) $engenheiro['pessoa_id'],
+                    Formato::somenteDigitos($campos['cpfCnpj'])
+                );
+                $this->definirMensagem(
+                    "Cliente {$engenheiro['nome']} cadastrado com sucesso, com os dados do cadastro de engenheiros."
+                );
+                $this->redirecionar('index.php?pagina=clientes');
+            } catch (mysqli_sql_exception $e) {
+                // 1452 aqui = a PESSOA não existe mais (o engenheiro foi excluído
+                // entre a validação e a gravação). Os outros erros são os do cadastro normal.
+                $erro = $e->getCode() === 1452
+                    ? 'O engenheiro escolhido não existe mais. Selecione outro.'
+                    : $this->mensagemErroGravacao($e);
+            }
+        }
+
+        // 4. Teve erro: formulário de novo, na mesma aba, com o que foi escolhido.
+        $this->renderizarFormulario('Novo cliente', $campos, $erro, 'engenheiro');
+    }
+
+    /**
+     * Procura, entre os engenheiros que ainda não são clientes, o da pessoa escolhida.
+     *
+     * Usa a mesma lista do <select> (Engenheiro::listarSemCliente): assim recusa
+     * tanto um id inventado quanto um engenheiro que já é cliente.
+     *
+     * @param string $pessoaId o pessoa_id enviado pelo formulário (texto)
+     * @return array|null o engenheiro (chaves do Engenheiro::listar()), ou null se não estiver na lista
+     */
+    private function buscarEngenheiroDisponivel(string $pessoaId): ?array
+    {
+        $pessoaId = filter_var($pessoaId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($pessoaId === false) {
+            return null;
+        }
+
+        foreach (Engenheiro::listarSemCliente() as $engenheiro) {
+            // (int): conforme a configuração, o mysqli devolve números como texto ("18").
+            if ((int) $engenheiro['pessoa_id'] === $pessoaId) {
+                return $engenheiro;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Confere o documento de um engenheiro que vira cliente: precisa ser CPF.
+     *
+     * Engenheiro é pessoa física (tem CREA), então o documento dos dados de pessoa
+     * dele só pode ser um CPF (11 dígitos), nunca um CNPJ.
+     *
+     * @param string $cpf o documento como foi digitado
+     * @return string|null a mensagem do problema, ou null se estiver certo
+     */
+    private function validarCpfDeEngenheiro(string $cpf): ?string
+    {
+        // Primeiro as regras de qualquer CPF/CNPJ (vazio, letras, 11 ou 14 dígitos)...
+        $erro = $this->validarCpfCnpj($cpf);
+
+        if ($erro !== null) {
+            return $erro;
+        }
+
+        // ...depois a regra extra: só CPF.
+        if (strlen(Formato::somenteDigitos($cpf)) !== 11) {
+            return 'Engenheiro é pessoa física: informe o CPF (11 dígitos), não um CNPJ.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Lê a forma de cadastro (a aba do formulário): 'engenheiro' ou 'nova'.
+     * Qualquer outro valor vira 'nova'.
+     *
+     * @param array $dados $_GET (ao abrir o formulário) ou $_POST (ao salvar)
+     * @return string 'engenheiro' ou 'nova'
+     */
+    private function lerOrigem(array $dados): string
+    {
+        return ($dados['origem'] ?? '') === 'engenheiro' ? 'engenheiro' : 'nova';
+    }
+
+    /**
      * Mostra o formulário de cliente, sempre com a lista de cidades (para o <select>).
      *
      * @param string      $titulo  título da página
      * @param array       $cliente valores dos campos (vazio ao cadastrar)
      * @param string|null $erro    mensagem de erro, ou null
+     * @param string      $origem  aba do cadastro: 'nova' (pessoa nova) ou 'engenheiro'
+     *                             (aproveitar um engenheiro); na edição é sempre 'nova'
      */
-    private function renderizarFormulario(string $titulo, array $cliente, ?string $erro): void
+    private function renderizarFormulario(string $titulo, array $cliente, ?string $erro, string $origem = 'nova'): void
     {
         $this->renderizar('clientes/formulario', [
-            'titulo'  => $titulo,
-            'cliente' => $cliente,
-            'cidades' => Cidade::listar(),
-            'erro'    => $erro,
+            'titulo'      => $titulo,
+            'cliente'     => $cliente,
+            'cidades'     => Cidade::listar(),
+            'erro'        => $erro,
+            'origem'      => $origem,
+            // A lista do <select> da aba "Engenheiro já cadastrado".
+            // Só é consultada nessa aba; nas outras telas vai vazia.
+            'engenheiros' => $origem === 'engenheiro' ? Engenheiro::listarSemCliente() : [],
         ]);
     }
 
@@ -305,11 +438,16 @@ class ClienteControlador extends PessoaControlador
      */
     private function mensagemErroGravacao(mysqli_sql_exception $e): string
     {
-        // 1062 = valor repetido numa chave única. A tabela cliente tem duas
-        // (uk_cliente_cpf_cnpj e uk_cliente_pessoa); a mensagem do banco diz qual
-        // recusou. Aqui só o CPF/CNPJ pode repetir, porque a pessoa é sempre nova.
+        // 1062 = valor repetido numa chave única. A tabela cliente tem duas;
+        // a mensagem do banco diz qual recusou.
         if ($e->getCode() === 1062 && str_contains($e->getMessage(), 'uk_cliente_cpf_cnpj')) {
             return 'Este CPF/CNPJ já pertence a outro cliente.';
+        }
+
+        // uk_cliente_pessoa: só acontece ao aproveitar um engenheiro, se ele tiver
+        // virado cliente entre a abertura do formulário e o envio (ex.: outra aba).
+        if ($e->getCode() === 1062 && str_contains($e->getMessage(), 'uk_cliente_pessoa')) {
+            return 'Este engenheiro já está cadastrado como cliente.';
         }
 
         // 4025 = o CHECK ck_cliente_cpf_cnpj recusou o valor.

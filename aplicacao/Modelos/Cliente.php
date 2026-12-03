@@ -24,6 +24,7 @@
  * Uso:
  *   $clientes = Cliente::listar();
  *   $cliente  = Cliente::buscar(3);
+ *   $semEng   = Cliente::listarSemEngenheiro();   // para o formulário de engenheiros (RN12)
  *   $id       = Cliente::inserir($pessoa, '12345678901');
  *   $id       = Cliente::inserirDePessoa(10, '12345678901');   // pessoa que já é engenheiro
  *   Cliente::atualizar(3, $pessoa, '12345678000199');
@@ -97,6 +98,41 @@ class Cliente
         $comando->execute();
 
         return $comando->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /**
+     * Devolve os clientes que AINDA NÃO são engenheiros, ordenados por nome.
+     *
+     * Usado no formulário de engenheiros (UC03, RN12): o usuário escolhe um
+     * cliente da lista, e o engenheiro é criado aproveitando os dados de pessoa
+     * dele (Engenheiro::inserirDePessoa). Quem já é engenheiro fica de fora,
+     * porque uma pessoa só pode ser engenheiro uma vez.
+     *
+     * Só entram clientes com CPF (11 dígitos): engenheiro é pessoa física, então
+     * uma empresa (CNPJ, 14 dígitos) nunca pode virar engenheiro.
+     *
+     * É o "espelho" do Engenheiro::listarSemCliente().
+     *
+     * @return array mesmas chaves do listar() (com 'ehEngenheiro' sempre 0)
+     */
+    public static function listarSemEngenheiro(): array
+    {
+        $bd = Conexao::obter();
+
+        // NOT EXISTS: "não existe nenhum engenheiro com o pessoa_id deste cliente".
+        // CHAR_LENGTH(cpfCnpj) = 11: só CPF (pessoa física).
+        // Sem "?" (nenhum valor vindo do usuário), então não precisa de prepare:
+        // o query() executa o SQL direto.
+        $sql = self::SELECT . '
+                WHERE CHAR_LENGTH(cliente.cpfCnpj) = 11
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM engenheiro
+                      WHERE engenheiro.pessoa_id = pessoa.id
+                  )
+                ORDER BY pessoa.nome';
+
+        return $bd->query($sql)->fetch_all(MYSQLI_ASSOC);
     }
 
     /**
