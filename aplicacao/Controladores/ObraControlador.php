@@ -16,6 +16,12 @@
  *   Andamento (UC08, "Registrar andamento da obra"):
  *     andamento       → mostra as datas de protocolo, aprovação e conclusão (&id=...)
  *     salvarAndamento → recebe essas datas (POST), grava e volta para os detalhes (&id=...)
+ *   Equipamentos da obra (UC09, "Registrar equipamentos da obra"):
+ *     equipamentos         → lista os equipamentos da obra e o formulário para adicionar (&id=...);
+ *                            com &equipamento=..., o formulário edita esse item
+ *     adicionarEquipamento → recebe o formulário (POST) e registra o equipamento na obra (&id=...)
+ *     atualizarEquipamento → muda a quantidade e o valor de um item (POST, &id=...&equipamento=...)
+ *     removerEquipamento   → tira o equipamento da obra (POST, &id=...&equipamento=...)
  *
  * Como nos equipamentos, o formulário é lido como texto (lerCampos), conferido
  * (validar) e só então transformado no formato do banco (converter).
@@ -27,27 +33,33 @@
 class ObraControlador extends Controlador
 {
     /**
-     * Mensagens para os CHECKs da tabela obra (erro 4025), pelo nome da restrição.
-     * O validar() confere tudo antes; estas mensagens são a última barreira.
+     * Mensagens para os CHECKs das tabelas obra e obra_equipamento (erro 4025),
+     * pelo nome da restrição. As validações conferem tudo antes; estas mensagens
+     * são a última barreira.
      */
     private const MENSAGENS_CHECK = [
-        'ck_obra_tipo_ligacao'        => 'Selecione um tipo de ligação válido.',
-        'ck_obra_valor'               => 'O valor do contrato deve ser maior que zero.',
-        'ck_obra_prevista'            => 'A data prevista não pode ser anterior à data do contrato.',
-        'ck_obra_protocolo'           => 'A data de protocolo não pode ser anterior à data do contrato.',
-        'ck_obra_conclusao'           => 'A data de conclusão não pode ser anterior à data do contrato.',
-        'ck_obra_aprovacao'           => 'A data de aprovação não pode ser anterior à data de protocolo.',
-        'ck_obra_aprovacao_protocolo' => 'A data de aprovação só pode ser informada junto com a data de protocolo.',
+        'ck_obra_tipo_ligacao'           => 'Selecione um tipo de ligação válido.',
+        'ck_obra_valor'                  => 'O valor do contrato deve ser maior que zero.',
+        'ck_obra_prevista'               => 'A data prevista não pode ser anterior à data do contrato.',
+        'ck_obra_protocolo'              => 'A data de protocolo não pode ser anterior à data do contrato.',
+        'ck_obra_conclusao'              => 'A data de conclusão não pode ser anterior à data do contrato.',
+        'ck_obra_aprovacao'              => 'A data de aprovação não pode ser anterior à data de protocolo.',
+        'ck_obra_aprovacao_protocolo'    => 'A data de aprovação só pode ser informada junto com a data de protocolo.',
+        'ck_obra_equipamento_quantidade' => 'A quantidade deve ser maior que zero.',
+        'ck_obra_equipamento_valor'      => 'O valor unitário deve ser maior que zero.',
     ];
 
     /**
-     * Mensagens para as chaves estrangeiras da tabela obra (erro 1452), pelo nome da restrição.
+     * Mensagens para as chaves estrangeiras das tabelas obra e obra_equipamento
+     * (erro 1452), pelo nome da restrição.
      */
     private const MENSAGENS_CHAVE = [
-        'fk_obra_cliente'        => 'O cliente escolhido não existe mais. Selecione outro.',
-        'fk_obra_engenheiro'     => 'O engenheiro escolhido não existe mais. Selecione outro.',
-        'fk_obra_concessionaria' => 'A concessionária escolhida não existe mais. Selecione outra.',
-        'fk_obra_cidade'         => 'A cidade escolhida não existe mais. Selecione outra.',
+        'fk_obra_cliente'                 => 'O cliente escolhido não existe mais. Selecione outro.',
+        'fk_obra_engenheiro'              => 'O engenheiro escolhido não existe mais. Selecione outro.',
+        'fk_obra_concessionaria'          => 'A concessionária escolhida não existe mais. Selecione outra.',
+        'fk_obra_cidade'                  => 'A cidade escolhida não existe mais. Selecione outra.',
+        'fk_obra_equipamento_obra'        => 'A obra não existe mais.',
+        'fk_obra_equipamento_equipamento' => 'O equipamento escolhido não existe mais no catálogo. Selecione outro.',
     ];
 
     // =========================================================================
@@ -306,6 +318,164 @@ class ObraControlador extends Controlador
     }
 
     // =========================================================================
+    // Equipamentos da obra (UC09)
+    // =========================================================================
+
+    /**
+     * Mostra os equipamentos da obra e o formulário para adicionar um novo.
+     * URL: index.php?pagina=obras&acao=equipamentos&id=12
+     *
+     * Com &equipamento=3, o formulário passa a EDITAR esse item (quantidade e
+     * valor unitário). É o que o UC09 (E2) sugere quando o equipamento já está na obra.
+     * URL: index.php?pagina=obras&acao=equipamentos&id=12&equipamento=3
+     */
+    public function equipamentos(): void
+    {
+        $obra = $this->buscarObraOuVoltar();
+
+        // Sem &equipamento=: formulário de adicionar, vazio.
+        $item   = null;
+        $campos = [];
+
+        // Com &equipamento=: formulário de edição, preenchido com o item.
+        if (isset($_GET['equipamento'])) {
+            $item = $this->buscarItemOuVoltar($obra);
+
+            // O banco devolve o valor com ponto ("800.00"); no formulário, com vírgula ("800,00").
+            $campos = [
+                'quantidade'    => (string) $item['quantidade'],
+                'valorUnitario' => Formato::valor($item['valorUnitario']),
+            ];
+        }
+
+        $this->renderizarEquipamentos($obra, $item, $campos, null);
+    }
+
+    /**
+     * Recebe o formulário de adicionar e registra o equipamento na obra.
+     * URL: index.php?pagina=obras&acao=adicionarEquipamento&id=12 (POST)
+     *
+     * Deu certo: volta para a lista de equipamentos da obra (UC09, passo 6).
+     * Deu erro: mostra a página de novo, com a mensagem e o que foi digitado.
+     */
+    public function adicionarEquipamento(): void
+    {
+        $id = (int) ($_GET['id'] ?? 0);
+
+        // Só aceita o envio do formulário (POST). Quem abrir pela URL vai para a lista.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirecionar("index.php?pagina=obras&acao=equipamentos&id=$id");
+        }
+
+        $obra = $this->buscarObraOuVoltar();
+
+        // 1. Lê os campos como texto.
+        $campos = $this->lerTextos(['equipamento_id', 'quantidade', 'valorUnitario']);
+
+        // 2. Busca o equipamento escolhido no catálogo (null se não escolheu ou não existe).
+        $equipamentoId = filter_var($campos['equipamento_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $equipamento   = $equipamentoId === false ? null : Equipamento::buscar($equipamentoId);
+
+        // RN07: o valor unitário sugerido é o preço atual do catálogo. A tela já
+        // preenche o campo ao escolher o equipamento; se mesmo assim ele vier vazio,
+        // o preço do catálogo é usado aqui.
+        if ($equipamento !== null && $campos['valorUnitario'] === '') {
+            $campos['valorUnitario'] = Formato::valor($equipamento['precoAtual']);
+        }
+
+        // 3. Valida.
+        $erro = $this->validarNovoItem($obra, $equipamento, $campos);
+
+        // 4. Sem erro de validação: grava.
+        if ($erro === null) {
+            try {
+                ObraEquipamento::inserir(
+                    $id,
+                    (int) $equipamento['id'],
+                    (int) $campos['quantidade'],
+                    Formato::lerValor($campos['valorUnitario'])
+                );
+
+                $this->definirMensagem($this->mensagemItem($equipamento, 'adicionado à obra', $id));
+                $this->redirecionar("index.php?pagina=obras&acao=equipamentos&id=$id");
+            } catch (mysqli_sql_exception $e) {
+                // 1062: chave primária repetida. O validarNovoItem() já confere isso;
+                // só chega aqui se o mesmo equipamento for adicionado em duas abas ao mesmo tempo.
+                $erro = $e->getCode() === 1062
+                    ? 'Este equipamento já está na obra. Para mudar a quantidade, use o botão Editar dele na lista.'
+                    : $this->mensagemErroGravacao($e);
+            }
+        }
+
+        // 5. Teve erro: página de novo, com o que foi digitado.
+        $this->renderizarEquipamentos($obra, null, $campos, $erro);
+    }
+
+    /**
+     * Recebe o formulário de edição e muda a quantidade e o valor unitário do item.
+     * URL: index.php?pagina=obras&acao=atualizarEquipamento&id=12&equipamento=3 (POST)
+     *
+     * O equipamento do item não muda (ele faz parte da chave primária).
+     */
+    public function atualizarEquipamento(): void
+    {
+        $id            = (int) ($_GET['id'] ?? 0);
+        $equipamentoId = (int) ($_GET['equipamento'] ?? 0);
+
+        // Só aceita o envio do formulário (POST). Quem abrir pela URL vai para a edição.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirecionar("index.php?pagina=obras&acao=equipamentos&id=$id&equipamento=$equipamentoId");
+        }
+
+        $obra = $this->buscarObraOuVoltar();
+        $item = $this->buscarItemOuVoltar($obra);
+
+        $campos = $this->lerTextos(['quantidade', 'valorUnitario']);
+        $erro   = $this->validarQuantidadeEValor($campos);
+
+        if ($erro === null) {
+            try {
+                ObraEquipamento::atualizar(
+                    $id,
+                    $equipamentoId,
+                    (int) $campos['quantidade'],
+                    Formato::lerValor($campos['valorUnitario'])
+                );
+
+                $this->definirMensagem($this->mensagemItem($item, 'atualizado', $id));
+                $this->redirecionar("index.php?pagina=obras&acao=equipamentos&id=$id");
+            } catch (mysqli_sql_exception $e) {
+                $erro = $this->mensagemErroGravacao($e);
+            }
+        }
+
+        // Teve erro: o formulário de edição de novo, com o que foi digitado.
+        $this->renderizarEquipamentos($obra, $item, $campos, $erro);
+    }
+
+    /**
+     * Tira um equipamento da obra (UC09, A1). O equipamento continua no catálogo.
+     * URL: index.php?pagina=obras&acao=removerEquipamento&id=12&equipamento=3 (POST)
+     */
+    public function removerEquipamento(): void
+    {
+        $id = (int) ($_GET['id'] ?? 0);
+
+        // Remover altera dados: só por POST (um botão de formulário), nunca por um link.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirecionar("index.php?pagina=obras&acao=equipamentos&id=$id");
+        }
+
+        $obra = $this->buscarObraOuVoltar();
+        $item = $this->buscarItemOuVoltar($obra);
+
+        ObraEquipamento::remover($id, (int) $item['equipamento_id']);
+
+        $this->definirMensagem($this->mensagemItem($item, 'removido da obra', $id));
+        $this->redirecionar("index.php?pagina=obras&acao=equipamentos&id=$id");
+    }
+
+    // =========================================================================
     // Funções de apoio (private: só esta classe usa)
     // =========================================================================
 
@@ -313,7 +483,7 @@ class ObraControlador extends Controlador
      * Busca a obra do id da URL. Se não existir, avisa e volta para a listagem.
      *
      * Usada em todas as ações que recebem &id=...: editar, atualizar, excluir,
-     * andamento e salvarAndamento.
+     * detalhes, andamento, salvarAndamento e as dos equipamentos.
      *
      * @return array a obra (chaves do Obra::buscar())
      */
@@ -350,6 +520,55 @@ class ObraControlador extends Controlador
             'concessionarias' => Concessionaria::listar(),
             'cidades'         => Cidade::listar(),
             'erro'            => $erro,
+        ]);
+    }
+
+    /**
+     * Busca o item (equipamento &equipamento=... na obra). Se o equipamento não
+     * estiver na obra, avisa e volta para a lista de equipamentos dela.
+     *
+     * Usada no equipamentos (edição), atualizarEquipamento e removerEquipamento.
+     *
+     * @param array $obra a obra, já encontrada pelo buscarObraOuVoltar()
+     * @return array o item (chaves do ObraEquipamento::buscar())
+     */
+    private function buscarItemOuVoltar(array $obra): array
+    {
+        $item = ObraEquipamento::buscar((int) $obra['id'], (int) ($_GET['equipamento'] ?? 0));
+
+        if ($item === null) {
+            $this->definirMensagem('Este equipamento não está registrado na obra.', 'erro');
+            $this->redirecionar('index.php?pagina=obras&acao=equipamentos&id=' . (int) $obra['id']);
+        }
+
+        return $item;
+    }
+
+    /**
+     * Mostra a página dos equipamentos da obra: a lista e o formulário.
+     *
+     * @param array       $obra   a obra (para o título, o kWp e os links)
+     * @param array|null  $item   o item que está sendo editado, ou null (formulário de adicionar)
+     * @param array       $campos valores dos campos do formulário ('equipamento_id',
+     *                            'quantidade' e 'valorUnitario'); vazio = formulário vazio
+     * @param string|null $erro   mensagem de erro, ou null
+     */
+    private function renderizarEquipamentos(array $obra, ?array $item, array $campos, ?string $erro): void
+    {
+        $this->renderizar('obras/equipamentos', [
+            'titulo'       => 'Equipamentos da obra nº ' . $obra['id'],
+            // Busca a obra de novo: o kWp pode ter mudado desde que ela foi lida.
+            'obra'         => Obra::buscar((int) $obra['id']),
+            'itens'        => ObraEquipamento::listarDaObra((int) $obra['id']),
+            // O catálogo inteiro, para o <select> (com o preço atual, para a sugestão da RN07).
+            'equipamentos' => Equipamento::listar(),
+            'item'         => $item,
+            'campos'       => [
+                'equipamento_id' => $campos['equipamento_id'] ?? '',
+                'quantidade'     => $campos['quantidade'] ?? '',
+                'valorUnitario'  => $campos['valorUnitario'] ?? '',
+            ],
+            'erro'         => $erro,
         ]);
     }
 
@@ -575,6 +794,104 @@ class ObraControlador extends Controlador
         }
 
         return null;
+    }
+
+    /**
+     * Confere um equipamento novo na obra: se foi escolhido, se ainda não está
+     * na obra (UC09, E2) e se a quantidade e o valor estão certos.
+     *
+     * @param array      $obra        a obra
+     * @param array|null $equipamento o equipamento escolhido (Equipamento::buscar()), ou null
+     * @param array      $campos      os textos do formulário
+     * @return string|null a mensagem do primeiro problema encontrado, ou null se estiver tudo certo
+     */
+    private function validarNovoItem(array $obra, ?array $equipamento, array $campos): ?string
+    {
+        if ($equipamento === null) {
+            return 'Selecione um equipamento.';
+        }
+
+        // UC09, E2: o mesmo equipamento não pode entrar duas vezes na obra (chave primária).
+        // Em vez de só recusar, a mensagem diz quantos já existem e sugere editar.
+        $existente = ObraEquipamento::buscar((int) $obra['id'], (int) $equipamento['id']);
+
+        if ($existente !== null) {
+            return 'Este equipamento já está na obra (' . (int) $existente['quantidade'] . ' unidade(s)).'
+                . ' Para mudar a quantidade, use o botão Editar dele na lista.';
+        }
+
+        return $this->validarQuantidadeEValor($campos);
+    }
+
+    /**
+     * Confere a quantidade e o valor unitário de um item (ao adicionar e ao editar).
+     *
+     * @param array $campos os textos 'quantidade' e 'valorUnitario'
+     * @return string|null a mensagem do problema, ou null se estiver certo
+     */
+    private function validarQuantidadeEValor(array $campos): ?string
+    {
+        if ($campos['quantidade'] === '') {
+            return 'Informe a quantidade.';
+        }
+
+        // RN05: inteiro maior que zero (CHECK quantidade > 0).
+        // max_range: o maior número que cabe numa coluna INT.
+        $quantidade = filter_var($campos['quantidade'], FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 2147483647],
+        ]);
+
+        if ($quantidade === false) {
+            return 'A quantidade deve ser um número inteiro maior que zero.';
+        }
+
+        if ($campos['valorUnitario'] === '') {
+            return 'Informe o valor unitário.';
+        }
+
+        // Formato::lerValor: "1.234,56" → "1234.56", ou null se não for um valor.
+        $valor = Formato::lerValor($campos['valorUnitario']);
+
+        if ($valor === null) {
+            return 'Valor unitário inválido. Use o formato 1.234,56.';
+        }
+
+        // RN05: CHECK valorUnitario > 0.
+        if ((float) $valor <= 0) {
+            return 'O valor unitário deve ser maior que zero.';
+        }
+
+        // DECIMAL(10,2): 10 dígitos ao todo, 2 depois da vírgula, então no máximo 8 antes.
+        if (strlen(explode('.', $valor)[0]) > 8) {
+            return 'O valor unitário pode ter no máximo 8 dígitos antes da vírgula.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Monta a mensagem de sucesso de um item: "Módulo HiKu6 CS6W-550MS adicionado à obra."
+     *
+     * Se o item é um módulo, a potência da obra mudou (RN08): a mensagem já
+     * diz a potência nova (UC09, pós-condição: "a potência é recalculada").
+     *
+     * @param array  $equipamento o equipamento ou o item (precisa de 'tipo' e 'modelo')
+     * @param string $acao        o que aconteceu ('adicionado à obra', 'atualizado'...)
+     * @param int    $obraId      id da obra
+     * @return string a mensagem
+     */
+    private function mensagemItem(array $equipamento, string $acao, int $obraId): string
+    {
+        $tipo     = Equipamento::TIPOS[$equipamento['tipo']] ?? $equipamento['tipo'];
+        $mensagem = "$tipo {$equipamento['modelo']} $acao.";
+
+        if ($equipamento['tipo'] === 'modulo') {
+            // Busca a obra de novo, DEPOIS de gravar, para ler o kWp já recalculado.
+            $potencia  = Obra::buscar($obraId)['potenciaKwp'];
+            $mensagem .= ' Potência da obra: ' . Formato::valor($potencia) . ' kWp.';
+        }
+
+        return $mensagem;
     }
 
     /**

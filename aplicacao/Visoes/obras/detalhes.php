@@ -69,16 +69,14 @@ $etapas = [
                 Andamento
             </a>
 
-            <!-- btn-disabled: aparência de desativado e não recebe clique.
-                 Os equipamentos da obra (UC09) ainda não foram feitos. -->
-            <span
-                class="btn btn-disabled"
-                aria-disabled="true"
-                title="Os equipamentos da obra ainda não foram implementados"
+            <!-- UC09: os equipamentos da obra (de onde sai o kWp, RN08) -->
+            <a
+                href="index.php?pagina=obras&acao=equipamentos&id=<?= $id ?>"
+                class="btn border-base-300 bg-base-100 hover:bg-base-200"
             >
                 <i data-lucide="zap" class="size-4"></i>
                 Equipamentos
-            </span>
+            </a>
 
             <a
                 href="index.php?pagina=obras&acao=editar&id=<?= $id ?>"
