@@ -11,9 +11,11 @@
  *     editar          → mostra o formulário preenchido com uma obra existente (&id=...)
  *     atualizar       → recebe o formulário de edição (POST) e grava as alterações (&id=...)
  *     excluir         → exclui a obra e os equipamentos dela (POST, &id=...)
+ *   Detalhes (UC10, "Consultar detalhes da obra"):
+ *     detalhes        → mostra tudo sobre uma obra e os atalhos para o andamento (&id=...)
  *   Andamento (UC08, "Registrar andamento da obra"):
  *     andamento       → mostra as datas de protocolo, aprovação e conclusão (&id=...)
- *     salvarAndamento → recebe essas datas (POST) e grava (&id=...)
+ *     salvarAndamento → recebe essas datas (POST), grava e volta para os detalhes (&id=...)
  *
  * Como nos equipamentos, o formulário é lido como texto (lerCampos), conferido
  * (validar) e só então transformado no formato do banco (converter).
@@ -197,6 +199,40 @@ class ObraControlador extends Controlador
     }
 
     // =========================================================================
+    // Detalhes (UC10)
+    // =========================================================================
+
+    /**
+     * Mostra os detalhes de uma obra: o contrato, o local, o cliente, o engenheiro,
+     * a concessionária, o andamento e a potência da usina em kWp (RN08).
+     * URL: index.php?pagina=obras&acao=detalhes&id=3
+     *
+     * Só consulta (não grava nada). É daqui que saem os atalhos para o
+     * andamento (UC08) e, depois, para os equipamentos da obra (UC09).
+     */
+    public function detalhes(): void
+    {
+        $obra = $this->buscarObraOuVoltar();
+
+        // O Obra::buscar() já traz os nomes, a sigla da concessionária e os valores
+        // calculados (kWp, dias de homologação, atraso). Para os detalhes, a tela
+        // também mostra os contatos do cliente e do engenheiro e o nome completo
+        // da concessionária: cada um vem do buscar() do próprio modelo, pelo id
+        // que está na obra (as chaves estrangeiras).
+        //
+        // As chaves estrangeiras são RESTRICT: enquanto a obra existir, o cliente,
+        // o engenheiro e a concessionária dela não podem ser excluídos. Por isso
+        // os três buscar() sempre encontram o registro.
+        $this->renderizar('obras/detalhes', [
+            'titulo'         => 'Obra nº ' . $obra['id'],
+            'obra'           => $obra,
+            'cliente'        => Cliente::buscar((int) $obra['cliente_id']),
+            'engenheiro'     => Engenheiro::buscar((int) $obra['engenheiro_id']),
+            'concessionaria' => Concessionaria::buscar((int) $obra['concessionaria_id']),
+        ]);
+    }
+
+    // =========================================================================
     // Andamento (UC08)
     // =========================================================================
 
@@ -218,8 +254,8 @@ class ObraControlador extends Controlador
      * Recebe as datas do andamento e grava.
      * URL: index.php?pagina=obras&acao=salvarAndamento&id=3 (POST)
      *
-     * Deu certo: volta para a listagem com o aviso (e, se a homologação foi
-     * aprovada, quantos dias ela levou, RN09).
+     * Deu certo: volta para os detalhes da obra (UC08 começa e termina neles), com
+     * o aviso (e, se a homologação foi aprovada, quantos dias ela levou, RN09).
      * Deu erro: mostra o formulário de novo, com a mensagem e as datas digitadas.
      */
     public function salvarAndamento(): void
@@ -259,7 +295,7 @@ class ObraControlador extends Controlador
                 }
 
                 $this->definirMensagem($mensagem);
-                $this->redirecionar('index.php?pagina=obras');
+                $this->redirecionar("index.php?pagina=obras&acao=detalhes&id=$id");
             } catch (mysqli_sql_exception $e) {
                 $erro = $this->mensagemErroGravacao($e);
             }
