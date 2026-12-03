@@ -42,6 +42,7 @@ $rotas = [
     'fabricantes'     => ['FabricanteControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
     'concessionarias' => ['ConcessionariaControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
     'equipamentos'    => ['EquipamentoControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
+    'clientes'        => ['ClienteControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
 ];
 
 // 3. Execução da página pedida
