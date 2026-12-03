@@ -16,21 +16,9 @@
 
 $filtrando = $busca !== '';
 
-// O banco guarda CPF/CNPJ e telefone só com números; na tabela eles aparecem pontuados.
-// preg_replace com grupos: cada (\d{3}) guarda um pedaço, e $1, $2... os devolvem
-// na ordem, com a pontuação entre eles. (As mesmas regras do formulário de edição.)
-$formatarDocumento = function (string $numeros): string {
-    if (strlen($numeros) === 11) {
-        return preg_replace('/^(\d{3})(\d{3})(\d{3})(\d{2})$/', '$1.$2.$3-$4', $numeros);
-    }
-
-    return preg_replace('/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/', '$1.$2.$3/$4-$5', $numeros);
-};
-
-$formatarTelefone = function (string $numeros): string {
-    // (\d{4,5}): 4 dígitos no fixo, 5 no celular.
-    return preg_replace('/^(\d{2})(\d{4,5})(\d{4})$/', '($1) $2-$3', $numeros);
-};
+// O banco guarda CPF/CNPJ e telefone só com números; na tabela eles aparecem
+// pontuados pela classe Formato (aplicacao/Nucleo/Formato.php), a mesma que o
+// controlador usa no formulário de edição.
 ?>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-base-content/70">
@@ -149,9 +137,9 @@ $formatarTelefone = function (string $numeros): string {
                                     >
                                         <?= strlen($cliente['cpfCnpj']) === 11 ? 'PF' : 'PJ' ?>
                                     </span>
-                                    <?= $formatarDocumento($cliente['cpfCnpj']) ?>
+                                    <?= Formato::cpfCnpj($cliente['cpfCnpj']) ?>
                                 </td>
-                                <td class="whitespace-nowrap tabular-nums"><?= $formatarTelefone($cliente['telefone']) ?></td>
+                                <td class="whitespace-nowrap tabular-nums"><?= Formato::telefone($cliente['telefone']) ?></td>
                                 <td class="whitespace-nowrap">
                                     <?= htmlspecialchars($cliente['cidade']) ?>/<?= htmlspecialchars($cliente['uf']) ?>
                                 </td>
