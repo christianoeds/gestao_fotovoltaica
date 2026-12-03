@@ -50,8 +50,9 @@ class Obra
     ];
 
     /**
-     * O SELECT usado no listar() e no buscar(): a obra com os nomes de quem
-     * está ligado a ela e os valores calculados.
+     * O SELECT usado no buscar(): a obra completa, com os nomes de quem está
+     * ligado a ela e os valores calculados (para os detalhes, o andamento e os
+     * equipamentos da obra). A lista de obras usa uma consulta mais curta (listar()).
      *
      * JOINs (as 4 chaves estrangeiras da obra):
      *   obra → cliente → pessoa     (nome do cliente)
@@ -116,27 +117,47 @@ class Obra
                             INNER JOIN cidade                     ON cidade.id = obra.cidade_id';
 
     /**
-     * Devolve as obras, da contratada mais recentemente para a mais antiga.
+     * Devolve as obras, da contratada mais recentemente para a mais antiga,
+     * só com o que a lista de obras mostra (o resumo de cada uma).
      *
-     * Com $busca, traz só as obras cujo cliente, engenheiro, cidade ou número da
-     * unidade consumidora (UC) contém o texto: "marcos" encontra as obras do
-     * cliente Marcos, "formiga" as instaladas em Formiga.
+     * É uma consulta mais curta que a do buscar(): só 4 JOINs, um para cada nome
+     * que a lista mostra, e nenhum valor calculado. A situação da obra (concluída,
+     * atrasada ou em andamento) a visão calcula pelas datas.
+     *   obra → cliente → pessoa  (nome do cliente: o cliente não tem nome, a pessoa tem)
+     *   obra → cidade            (cidade e UF do local da instalação)
+     *   obra → concessionaria    (sigla)
      *
-     * @param string $busca parte do nome do cliente, do engenheiro, da cidade ou do número da UC;
-     *                      vazio traz todas
-     * @return array lista de obras; cada uma com as colunas da tabela e as chaves
-     *               'cliente', 'engenheiro', 'crea', 'concessionaria' (a sigla), 'cidade', 'uf',
-     *               'potenciaKwp', 'diasHomologacao', 'atrasada' (1 ou 0) e 'diasAtraso'
+     * Com $busca, traz só as obras cujo cliente, cidade ou número da unidade
+     * consumidora (UC) contém o texto: "marcos" encontra as obras do cliente
+     * Marcos, "formiga" as instaladas em Formiga.
+     *
+     * @param string $busca parte do nome do cliente, da cidade ou do número da UC; vazio traz todas
+     * @return array lista de obras; cada uma com 'id', 'numeroUc', 'dataContrato',
+     *               'valorContrato', 'dataPrevista', 'dataConclusao', 'cliente',
+     *               'cidade', 'uf' e 'concessionaria' (a sigla)
      */
     public static function listar(string $busca = ''): array
     {
         $bd = Conexao::obter();
 
-        $sql = self::SELECT . '
-                WHERE pessoaCliente.nome    LIKE ?
-                   OR pessoaEngenheiro.nome LIKE ?
-                   OR cidade.nome           LIKE ?
-                   OR obra.numeroUc         LIKE ?
+        $sql = 'SELECT obra.id,
+                       obra.numeroUc,
+                       obra.dataContrato,
+                       obra.valorContrato,
+                       obra.dataPrevista,
+                       obra.dataConclusao,
+                       pessoa.nome          AS cliente,
+                       cidade.nome          AS cidade,
+                       cidade.uf,
+                       concessionaria.sigla AS concessionaria
+                FROM obra
+                INNER JOIN cliente        ON cliente.id = obra.cliente_id
+                INNER JOIN pessoa         ON pessoa.id = cliente.pessoa_id
+                INNER JOIN cidade         ON cidade.id = obra.cidade_id
+                INNER JOIN concessionaria ON concessionaria.id = obra.concessionaria_id
+                WHERE pessoa.nome     LIKE ?
+                   OR cidade.nome     LIKE ?
+                   OR obra.numeroUc   LIKE ?
                 ORDER BY obra.dataContrato DESC, obra.id DESC';
 
         // No LIKE, % quer dizer "qualquer texto" e _ quer dizer "qualquer letra".
@@ -146,8 +167,8 @@ class Obra
 
         $comando = $bd->prepare($sql);
 
-        // O mesmo padrão nos quatro "?".
-        $comando->bind_param('ssss', $padrao, $padrao, $padrao, $padrao);
+        // O mesmo padrão nos três "?".
+        $comando->bind_param('sss', $padrao, $padrao, $padrao);
         $comando->execute();
 
         return $comando->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -157,8 +178,10 @@ class Obra
      * Busca uma obra pelo id.
      *
      * @param int $id id da obra
-     * @return array|null a obra (as mesmas chaves do listar()),
-     *                    ou null se não existir obra com esse id
+     * @return array|null a obra, ou null se não existir obra com esse id; com as colunas
+     *                    da tabela e as chaves 'cliente', 'engenheiro', 'crea',
+     *                    'concessionaria' (a sigla), 'cidade', 'uf', 'potenciaKwp',
+     *                    'diasHomologacao', 'atrasada' (1 ou 0) e 'diasAtraso'
      */
     public static function buscar(int $id): ?array
     {

@@ -9,7 +9,7 @@
  *   $busca  texto do filtro pelo cliente, cidade ou número da UC ('' quando não há filtro)
  *
  * A lista mostra só o resumo de cada obra. O engenheiro, a potência (kWp) e os
- * prazos ficam na página de detalhes, que se abre clicando no cliente.
+ * prazos ficam na página de detalhes, que se abre pelo botão do olho (coluna Ações).
  *
  * Componentes do daisyUI usados: input (campo de busca), btn (botões), badge, card e table.
  */
@@ -93,13 +93,17 @@ $hoje = date('Y-m-d');
     <div class="overflow-x-auto">
         <div class="card w-full bg-base-100 card-xs shadow-sm">
             <div class="card-body">
-                <table class="table">
+                <!-- table-sm: menos espaço em volta das células, para as 9 colunas caberem na tela -->
+                <table class="table table-sm">
                     <thead>
                         <tr>
                             <th>#</th>
                             <th>Cliente</th>
+                            <th>UC</th>
                             <th>Local</th>
+                            <th>Concessionária</th>
                             <th>Contrato</th>
+                            <th class="text-right">Valor</th>
                             <th>Situação</th>
                             <th class="w-px whitespace-nowrap">Ações</th>
                         </tr>
@@ -108,35 +112,19 @@ $hoje = date('Y-m-d');
                         <?php foreach ($obras as $obra): ?>
                             <tr>
                                 <td><?= (int) $obra['id'] ?></td>
-                                <!-- whitespace-nowrap: o nome do cliente numa linha só. A coluna do local
-                                     pode quebrar a linha, mas só quando falta espaço na tela. -->
-                                <td class="whitespace-nowrap">
-                                    <!-- UC10, passo 1: clicar na obra abre os detalhes.
-                                         link-hover: sublinhado só ao passar o mouse. -->
-                                    <a
-                                        href="index.php?pagina=obras&acao=detalhes&id=<?= (int) $obra['id'] ?>"
-                                        title="Ver os detalhes da obra nº <?= (int) $obra['id'] ?>"
-                                        class="link link-hover font-medium"
-                                    >
-                                        <?= htmlspecialchars($obra['cliente']) ?>
-                                    </a>
-                                    <!-- Número da unidade consumidora, embaixo do cliente, menor e mais claro -->
-                                    <div class="text-xs text-base-content/60 tabular-nums">
-                                        UC <?= htmlspecialchars($obra['numeroUc']) ?>
-                                    </div>
-                                </td>
-                                <!-- Local da instalação: a cidade e, embaixo, a concessionária que atende a UC -->
-                                <td>
-                                    <div><?= htmlspecialchars($obra['cidade']) ?>/<?= htmlspecialchars($obra['uf']) ?></div>
-                                    <!-- whitespace-nowrap: a sigla não quebra no hífen ("NEOENERGIA-DF") -->
-                                    <div class="text-xs whitespace-nowrap text-base-content/60"><?= htmlspecialchars($obra['concessionaria']) ?></div>
-                                </td>
+                                <!-- O nome do cliente pode quebrar a linha quando falta espaço na tela;
+                                     as outras colunas ficam numa linha só (whitespace-nowrap). -->
+                                <td class="font-medium"><?= htmlspecialchars($obra['cliente']) ?></td>
+                                <!-- Número da unidade consumidora. tabular-nums: algarismos da mesma largura -->
+                                <td class="tabular-nums"><?= htmlspecialchars($obra['numeroUc']) ?></td>
+                                <td class="whitespace-nowrap"><?= htmlspecialchars($obra['cidade']) ?>/<?= htmlspecialchars($obra['uf']) ?></td>
+                                <!-- whitespace-nowrap: a sigla não quebra no hífen ("NEOENERGIA-DF") -->
+                                <td class="whitespace-nowrap"><?= htmlspecialchars($obra['concessionaria']) ?></td>
                                 <!-- Formato::data e Formato::valor (aplicacao/Nucleo/Formato.php):
                                      "2026-06-01" → "01/06/2026" e "34500.00" → "34.500,00" -->
-                                <td class="whitespace-nowrap tabular-nums">
-                                    <div><?= Formato::data($obra['dataContrato']) ?></div>
-                                    <div class="text-xs text-base-content/60">R$ <?= Formato::valor($obra['valorContrato']) ?></div>
-                                </td>
+                                <td class="whitespace-nowrap tabular-nums"><?= Formato::data($obra['dataContrato']) ?></td>
+                                <!-- Valor à direita, para as casas decimais ficarem alinhadas -->
+                                <td class="whitespace-nowrap text-right tabular-nums">R$ <?= Formato::valor($obra['valorContrato']) ?></td>
                                 <td class="whitespace-nowrap">
                                     <?php if ($obra['dataConclusao'] !== null): ?>
                                         <!-- badge-success: verde -->
@@ -171,6 +159,16 @@ $hoje = date('Y-m-d');
                                 </td>
                                 <td class="whitespace-nowrap">
                                     <div class="flex gap-2">
+                                        <!-- UC10, passo 1: abre os detalhes da obra -->
+                                        <a
+                                            href="index.php?pagina=obras&acao=detalhes&id=<?= (int) $obra['id'] ?>"
+                                            title="Detalhes"
+                                            aria-label="Ver os detalhes da obra nº <?= (int) $obra['id'] ?>"
+                                            class="btn btn-square btn-sm btn-ghost border-base-300 hover:border-primary hover:bg-primary/20"
+                                        >
+                                            <i data-lucide="eye" class="size-4"></i>
+                                        </a>
+
                                         <a
                                             href="index.php?pagina=obras&acao=editar&id=<?= (int) $obra['id'] ?>"
                                             title="Editar"

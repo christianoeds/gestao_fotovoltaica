@@ -67,7 +67,7 @@ class ObraControlador extends Controlador
     // =========================================================================
 
     /**
-     * Lista as obras, com filtro opcional pelo cliente, engenheiro, cidade ou número da UC.
+     * Lista as obras, com filtro opcional pelo cliente, cidade ou número da UC.
      * URL: index.php?pagina=obras&busca=formiga
      */
     public function index(): void
