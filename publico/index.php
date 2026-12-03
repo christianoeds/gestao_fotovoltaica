@@ -44,8 +44,8 @@ $rotas = [
     'equipamentos'    => ['EquipamentoControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
     'clientes'        => ['ClienteControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
     'engenheiros'     => ['EngenheiroControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir']],
-    'obras' => ['ObraControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir', 'andamento', 'salvarAndamento',
-        'detalhes', 'equipamentos', 'adicionarEquipamento', 'atualizarEquipamento', 'removerEquipamento']],
+    'obras'           => ['ObraControlador', ['index', 'criar', 'salvar', 'editar', 'atualizar', 'excluir', 'andamento', 'salvarAndamento', 'detalhes', 'equipamentos', 'adicionarEquipamento', 'atualizarEquipamento', 'removerEquipamento']],
+    'relatorios'      => ['RelatorioControlador', ['index', 'ver']],
 ];
 
 // 3. Execução da página pedida
