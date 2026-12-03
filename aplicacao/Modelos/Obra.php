@@ -108,12 +108,12 @@ class Obra
                                        NULL
                                    ) AS diasAtraso
                             FROM obra
-                            INNER JOIN cliente                   ON cliente.id = obra.cliente_id
+                            INNER JOIN cliente                    ON cliente.id = obra.cliente_id
                             INNER JOIN pessoa AS pessoaCliente    ON pessoaCliente.id = cliente.pessoa_id
-                            INNER JOIN engenheiro                ON engenheiro.id = obra.engenheiro_id
+                            INNER JOIN engenheiro                 ON engenheiro.id = obra.engenheiro_id
                             INNER JOIN pessoa AS pessoaEngenheiro ON pessoaEngenheiro.id = engenheiro.pessoa_id
-                            INNER JOIN concessionaria            ON concessionaria.id = obra.concessionaria_id
-                            INNER JOIN cidade                    ON cidade.id = obra.cidade_id';
+                            INNER JOIN concessionaria             ON concessionaria.id = obra.concessionaria_id
+                            INNER JOIN cidade                     ON cidade.id = obra.cidade_id';
 
     /**
      * Devolve as obras, da contratada mais recentemente para a mais antiga.

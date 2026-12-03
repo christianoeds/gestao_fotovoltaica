@@ -17,7 +17,6 @@
  *
  * E o que os dois usam para aproveitar uma pessoa que já tem o outro papel (RN12):
  *   lerOrigem()          → qual aba do "Novo ..." foi usada;
- *   lerTextos()          → lê campos do POST como texto;
  *   buscarPessoaNaLista()→ confere se a pessoa escolhida está na lista do <select>.
  *
  * Herança em dois níveis:
@@ -41,24 +40,6 @@ abstract class PessoaControlador extends Controlador
     protected function lerCamposPessoa(): array
     {
         return $this->lerTextos(self::CAMPOS_PESSOA);
-    }
-
-    /**
-     * Lê campos do formulário (POST), como texto e sem os espaços das pontas.
-     *
-     * @param array $nomes nomes dos campos (ex.: ['pessoa_id', 'crea'])
-     * @return array um texto para cada nome ('' se o campo não veio)
-     */
-    protected function lerTextos(array $nomes): array
-    {
-        $campos = [];
-
-        foreach ($nomes as $nome) {
-            // is_string: ignora o que não for texto (ex.: alguém enviando nome[]=x).
-            $campos[$nome] = is_string($_POST[$nome] ?? null) ? trim($_POST[$nome]) : '';
-        }
-
-        return $campos;
     }
 
     /**

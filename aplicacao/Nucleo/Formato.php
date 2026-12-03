@@ -8,10 +8,17 @@
  * pontuação de costume. Estas funções fazem as duas conversões.
  *
  * São "static": chamadas direto pela classe, sem criar objeto.
+ * O mesmo vale para valores em reais (o banco usa ponto decimal: "1234.56";
+ * a tela usa vírgula e ponto de milhar: "1.234,56") e para datas (o banco
+ * usa "2026-06-01"; a tela, "01/06/2026").
+ *
  * Uso:
  *   Formato::somenteDigitos('(37) 98111-0011');   // "37981110011"
  *   Formato::telefone('37981110011');             // "(37) 98111-0011"
  *   Formato::cpfCnpj('10433218100');              // "104.332.181-00"
+ *   Formato::lerValor('1.234,56');                // "1234.56" (ou null, se não for um valor)
+ *   Formato::valor('1234.5');                     // "1.234,50"
+ *   Formato::data('2026-06-01');                  // "01/06/2026"
  */
 class Formato
 {
@@ -62,5 +69,73 @@ class Formato
         }
 
         return $numeros;
+    }
+
+    /**
+     * Converte um valor em reais digitado para o formato do banco (ponto decimal, sem milhar).
+     *
+     * Aceita:
+     *   "850"         → "850"
+     *   "1234,56"     → "1234.56"   (vírgula decimal, como no Brasil)
+     *   "1.234,56"    → "1234.56"   (com ponto de milhar)
+     *   "1234.56"     → "1234.56"   (ponto decimal, como vem do banco)
+     *   "R$ 1.234,56" → "1234.56"   (o "R$" e os espaços são ignorados)
+     *
+     * Usado no preço dos equipamentos e no valor do contrato das obras.
+     *
+     * @param string $texto valor como foi digitado
+     * @return string|null o valor com ponto decimal, ou null se o texto não for um valor
+     */
+    public static function lerValor(string $texto): ?string
+    {
+        // Tira o "R$" e os espaços que o usuário possa ter digitado.
+        $texto = str_replace(['R$', ' '], '', $texto);
+
+        // preg_match confere o texto contra um padrão (expressão regular):
+        //   \d+ = um ou mais dígitos; \d{1,2} = um ou dois dígitos; (...)? = parte opcional.
+
+        // Formato brasileiro: "1234,56" ou "1.234,56" (pontos separando os milhares).
+        if (preg_match('/^\d+(,\d{1,2})?$/', $texto) || preg_match('/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/', $texto)) {
+            // Tira os pontos de milhar e troca a vírgula por ponto.
+            return str_replace(['.', ','], ['', '.'], $texto);
+        }
+
+        // Ponto decimal: "1234.56" (é como o banco devolve os valores).
+        if (preg_match('/^\d+\.\d{1,2}$/', $texto)) {
+            return $texto;
+        }
+
+        return null;
+    }
+
+    /**
+     * Põe um valor do banco no formato brasileiro, com 2 casas: "1234.5" → "1.234,50".
+     * (Sem o "R$": quem mostra decide se ele aparece.)
+     *
+     * @param string|int|float $valor valor com ponto decimal, como o banco devolve
+     * @return string o valor com vírgula decimal e ponto de milhar
+     */
+    public static function valor(string|int|float $valor): string
+    {
+        // number_format(valor, casas, separador decimal, separador de milhar)
+        return number_format((float) $valor, 2, ',', '.');
+    }
+
+    /**
+     * Põe uma data do banco no formato brasileiro: "2026-06-01" → "01/06/2026".
+     *
+     * @param string|null $data data no formato do banco (AAAA-MM-DD), ou null
+     * @return string a data no formato DD/MM/AAAA, ou '' se for null
+     */
+    public static function data(?string $data): string
+    {
+        if ($data === null || $data === '') {
+            return '';
+        }
+
+        // explode separa o texto nos "-": ['2026', '06', '01'] → ano, mês e dia.
+        [$ano, $mes, $dia] = explode('-', $data);
+
+        return "$dia/$mes/$ano";
     }
 }

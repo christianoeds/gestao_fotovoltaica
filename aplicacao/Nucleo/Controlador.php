@@ -8,6 +8,7 @@
  *   redirecionar()    manda o navegador para outra página
  *   definirMensagem() guarda um aviso para a próxima página (ex.: "Cidade cadastrada")
  *   retirarMensagem() pega o aviso guardado e o apaga da sessão
+ *   lerTextos()       lê campos do formulário (POST) como texto
  *
  * Uso dentro de um controlador:
  *   $this->renderizar('cidades/index', [
@@ -98,5 +99,26 @@ abstract class Controlador
         unset($_SESSION['mensagem']);
 
         return $mensagem;
+    }
+
+    /**
+     * Lê campos do formulário (POST), como texto e sem os espaços das pontas.
+     *
+     * Uso: $campos = $this->lerTextos(['nome', 'crea']);
+     *      // ['nome' => 'Ana', 'crea' => '0412345601D-MG']
+     *
+     * @param array $nomes nomes dos campos
+     * @return array um texto para cada nome ('' se o campo não veio)
+     */
+    protected function lerTextos(array $nomes): array
+    {
+        $campos = [];
+
+        foreach ($nomes as $nome) {
+            // is_string: ignora o que não for texto (ex.: alguém enviando nome[]=x).
+            $campos[$nome] = is_string($_POST[$nome] ?? null) ? trim($_POST[$nome]) : '';
+        }
+
+        return $campos;
     }
 }

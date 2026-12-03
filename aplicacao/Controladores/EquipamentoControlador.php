@@ -114,7 +114,7 @@ class EquipamentoControlador extends Controlador
 
         // O banco devolve o preço com ponto ("1234.50"); no formulário ele aparece
         // no formato brasileiro ("1.234,50"), o mesmo que o usuário vai digitar.
-        $equipamento['precoAtual'] = number_format((float) $equipamento['precoAtual'], 2, ',', '.');
+        $equipamento['precoAtual'] = Formato::valor($equipamento['precoAtual']);
 
         $this->renderizarFormulario('Editar equipamento', $equipamento, null);
     }
@@ -313,7 +313,8 @@ class EquipamentoControlador extends Controlador
             return 'Informe o preço.';
         }
 
-        $preco = $this->converterPreco($campos['precoAtual']);
+        // Formato::lerValor (aplicacao/Nucleo/Formato.php): "1.234,56" → "1234.56", ou null se não for um valor.
+        $preco = Formato::lerValor($campos['precoAtual']);
 
         if ($preco === null) {
             return 'Preço inválido. Use o formato 1.234,56.';
@@ -352,44 +353,9 @@ class EquipamentoControlador extends Controlador
             'modelo'        => $campos['modelo'],
             // Campo vazio vira null: o banco grava NULL ("não se aplica").
             'potenciaW'     => $campos['potenciaW'] === '' ? null : (int) $campos['potenciaW'],
-            'precoAtual'    => $this->converterPreco($campos['precoAtual']),
+            'precoAtual'    => Formato::lerValor($campos['precoAtual']),
             'garantiaAnos'  => (int) $campos['garantiaAnos'],
         ];
-    }
-
-    /**
-     * Converte o preço digitado para o formato do banco (ponto decimal, sem milhar).
-     *
-     * Aceita:
-     *   "850"        → "850"
-     *   "1234,56"    → "1234.56"   (vírgula decimal, como no Brasil)
-     *   "1.234,56"   → "1234.56"   (com ponto de milhar)
-     *   "1234.56"    → "1234.56"   (ponto decimal, como vem do banco)
-     *   "R$ 1.234,56"→ "1234.56"   (o "R$" e os espaços são ignorados)
-     *
-     * @param string $texto preço como foi digitado
-     * @return string|null o preço com ponto decimal, ou null se o texto não for um preço
-     */
-    private function converterPreco(string $texto): ?string
-    {
-        // Tira o "R$" e os espaços que o usuário possa ter digitado.
-        $texto = str_replace(['R$', ' '], '', $texto);
-
-        // preg_match confere o texto contra um padrão (expressão regular):
-        //   \d+ = um ou mais dígitos; \d{1,2} = um ou dois dígitos; (...)? = parte opcional.
-
-        // Formato brasileiro: "1234,56" ou "1.234,56" (pontos separando os milhares).
-        if (preg_match('/^\d+(,\d{1,2})?$/', $texto) || preg_match('/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/', $texto)) {
-            // Tira os pontos de milhar e troca a vírgula por ponto.
-            return str_replace(['.', ','], ['', '.'], $texto);
-        }
-
-        // Ponto decimal: "1234.56" (é como o banco devolve o preço).
-        if (preg_match('/^\d+\.\d{1,2}$/', $texto)) {
-            return $texto;
-        }
-
-        return null;
     }
 
     /**
