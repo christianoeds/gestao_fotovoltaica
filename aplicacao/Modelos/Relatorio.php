@@ -68,6 +68,12 @@ class Relatorio
      * Lista os equipamentos instalados em cada obra, com o fabricante, a quantidade,
      * o valor unitário cobrado na obra e o total do item (quantidade × valor unitário).
      *
+     * Ordem: pela obra e, dentro de cada obra, pelo tipo na ordem em que aparece numa
+     * usina (módulos, inversores, microinversores, string box, estrutura, cabo), depois
+     * pelo fabricante e pelo modelo. É a mesma ordem da tela de equipamentos da obra
+     * (ObraEquipamento::listarDaObra). FIELD(valor, 'a', 'b', ...) devolve a posição
+     * do valor na lista; ordenar por ela segue a lista, e não a ordem alfabética.
+     *
      * @return array linhas com as chaves 'obra_id', 'tipo' (valor do banco, ex.: 'modulo';
      *               o texto para a tela está em Equipamento::TIPOS), 'modelo', 'fabricante',
      *               'quantidade', 'valorUnitario' e 'total'
@@ -75,7 +81,7 @@ class Relatorio
     public static function listarEquipamentosInstalados(): array
     {
         $bd = Conexao::obter();
-        $sql = 'SELECT
+        $sql = "SELECT
                     obra_equipamento.obra_id,
                     equipamento.tipo,
                     equipamento.modelo,
@@ -86,7 +92,10 @@ class Relatorio
                 FROM obra_equipamento
                 INNER JOIN equipamento ON obra_equipamento.equipamento_id = equipamento.id
                 INNER JOIN fabricante  ON equipamento.fabricante_id = fabricante.id
-                ORDER BY obra_equipamento.obra_id';
+                ORDER BY obra_equipamento.obra_id,
+                         FIELD(equipamento.tipo, 'modulo', 'inversor', 'microinversor', 'string_box', 'estrutura', 'cabo'),
+                         fabricante.nome,
+                         equipamento.modelo";
 
         $retorno = $bd->query($sql);
         return $retorno->fetch_all(MYSQLI_ASSOC);

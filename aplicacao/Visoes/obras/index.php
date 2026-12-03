@@ -3,10 +3,13 @@
  * Visão da listagem de obras.
  *
  * Variáveis recebidas do ObraControlador::index():
- *   $obras  lista de obras (Obra::listar()); cada uma com as colunas da tabela obra e
- *           'cliente', 'engenheiro', 'crea', 'concessionaria' (a sigla), 'cidade', 'uf',
- *           'potenciaKwp', 'diasHomologacao', 'atrasada' (1 ou 0) e 'diasAtraso'
- *   $busca  texto do filtro pelo cliente, engenheiro, cidade ou número da UC ('' quando não há filtro)
+ *   $obras  lista de obras (Obra::listar()); cada uma com 'id', 'numeroUc', 'dataContrato',
+ *           'valorContrato', 'dataPrevista', 'dataConclusao', 'cliente', 'cidade', 'uf'
+ *           e 'concessionaria' (a sigla)
+ *   $busca  texto do filtro pelo cliente, cidade ou número da UC ('' quando não há filtro)
+ *
+ * A lista mostra só o resumo de cada obra. O engenheiro, a potência (kWp) e os
+ * prazos ficam na página de detalhes, que se abre clicando no cliente.
  *
  * Componentes do daisyUI usados: input (campo de busca), btn (botões), badge, card e table.
  */
@@ -15,6 +18,10 @@
 /** @var string $busca */
 
 $filtrando = $busca !== '';
+
+// Data de hoje no formato do banco ('2026-12-03'), para a situação de cada obra.
+// Datas nesse formato (ano-mês-dia) podem ser comparadas como texto: '2026-11-30' < '2026-12-03'.
+$hoje = date('Y-m-d');
 ?>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-base-content/70">
@@ -30,14 +37,14 @@ $filtrando = $busca !== '';
             <!-- input do daisyUI: o <label> é a "caixa" do campo, com o ícone, o texto e o × dentro dela. -->
             <label class="input w-56">
                 <i data-lucide="search" class="size-4 shrink-0 opacity-50"></i>
-                <!-- O modelo procura no cliente, no engenheiro, na cidade e no número da UC -->
+                <!-- O modelo procura no cliente, na cidade e no número da UC -->
                 <input
                     type="text"
                     name="busca"
                     value="<?= htmlspecialchars($busca) ?>"
                     placeholder="Cliente, cidade ou UC"
-                    aria-label="Buscar obra por cliente, engenheiro, cidade ou número da UC"
-                    title="Busca pelo cliente, engenheiro, cidade ou número da UC"
+                    aria-label="Buscar obra por cliente, cidade ou número da UC"
+                    title="Busca pelo cliente, cidade ou número da UC"
                 >
                 <?php if ($filtrando): ?>
                     <a
@@ -91,10 +98,8 @@ $filtrando = $busca !== '';
                         <tr>
                             <th>#</th>
                             <th>Cliente</th>
-                            <th>Engenheiro</th>
                             <th>Local</th>
                             <th>Contrato</th>
-                            <th class="text-right">Potência</th>
                             <th>Situação</th>
                             <th class="w-px whitespace-nowrap">Ações</th>
                         </tr>
@@ -103,8 +108,8 @@ $filtrando = $busca !== '';
                         <?php foreach ($obras as $obra): ?>
                             <tr>
                                 <td><?= (int) $obra['id'] ?></td>
-                                <!-- whitespace-nowrap: o nome do cliente numa linha só. As colunas de engenheiro
-                                     e local podem quebrar a linha, mas só quando falta espaço na tela. -->
+                                <!-- whitespace-nowrap: o nome do cliente numa linha só. A coluna do local
+                                     pode quebrar a linha, mas só quando falta espaço na tela. -->
                                 <td class="whitespace-nowrap">
                                     <!-- UC10, passo 1: clicar na obra abre os detalhes.
                                          link-hover: sublinhado só ao passar o mouse. -->
@@ -120,12 +125,6 @@ $filtrando = $busca !== '';
                                         UC <?= htmlspecialchars($obra['numeroUc']) ?>
                                     </div>
                                 </td>
-                                <td>
-                                    <div><?= htmlspecialchars($obra['engenheiro']) ?></div>
-                                    <div class="text-xs whitespace-nowrap text-base-content/60">
-                                        CREA <?= htmlspecialchars($obra['crea']) ?>
-                                    </div>
-                                </td>
                                 <!-- Local da instalação: a cidade e, embaixo, a concessionária que atende a UC -->
                                 <td>
                                     <div><?= htmlspecialchars($obra['cidade']) ?>/<?= htmlspecialchars($obra['uf']) ?></div>
@@ -138,15 +137,6 @@ $filtrando = $busca !== '';
                                     <div><?= Formato::data($obra['dataContrato']) ?></div>
                                     <div class="text-xs text-base-content/60">R$ <?= Formato::valor($obra['valorContrato']) ?></div>
                                 </td>
-                                <!-- RN08: a potência é calculada pelo modelo a partir dos módulos da obra -->
-                                <td class="text-right whitespace-nowrap tabular-nums">
-                                    <?php if ((float) $obra['potenciaKwp'] > 0): ?>
-                                        <?= Formato::valor($obra['potenciaKwp']) ?> kWp
-                                    <?php else: ?>
-                                        <!-- Obra ainda sem módulos registrados (UC09) -->
-                                        <span class="text-base-content/40" title="Nenhum módulo registrado na obra">—</span>
-                                    <?php endif; ?>
-                                </td>
                                 <td class="whitespace-nowrap">
                                     <?php if ($obra['dataConclusao'] !== null): ?>
                                         <!-- badge-success: verde -->
@@ -157,14 +147,16 @@ $filtrando = $busca !== '';
                                             <i data-lucide="circle-check" class="size-3"></i>
                                             Concluída
                                         </span>
-                                    <?php elseif ($obra['atrasada']): ?>
-                                        <!-- RN11: não concluída e a data prevista já passou. badge-error: vermelho -->
+                                    <?php elseif ($obra['dataPrevista'] < $hoje): ?>
+                                        <!-- RN11: não concluída e a data prevista já passou. badge-error: vermelho.
+                                             diff() calcula o intervalo entre as duas datas; ->days é o total de dias. -->
+                                        <?php $diasAtraso = (new DateTime($obra['dataPrevista']))->diff(new DateTime($hoje))->days; ?>
                                         <span
                                             class="badge badge-soft badge-error badge-sm"
                                             title="Prevista para <?= Formato::data($obra['dataPrevista']) ?>"
                                         >
                                             <i data-lucide="clock-alert" class="size-3"></i>
-                                            Atrasada <?= (int) $obra['diasAtraso'] ?> dia(s)
+                                            Atrasada <?= $diasAtraso ?> dia(s)
                                         </span>
                                     <?php else: ?>
                                         <!-- badge-info: azul -->

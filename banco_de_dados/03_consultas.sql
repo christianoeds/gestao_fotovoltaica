@@ -46,7 +46,9 @@ INNER JOIN cidade           ON obra.cidade_id = cidade.id;
 -- Consulta 02 (junção) - RF12
 -- Lista os equipamentos instalados em cada obra, com o tipo, o modelo, o
 -- fabricante, a quantidade, o valor unitário cobrado na obra e o total de
--- cada item (quantidade × valor unitário).
+-- cada item (quantidade × valor unitário). Ordena pela obra e, dentro de cada
+-- obra, pelo tipo na ordem em que aparece numa usina (FIELD devolve a posição
+-- do tipo na lista), depois pelo fabricante e pelo modelo.
 -- -----------------------------------------------------------------------------
 
 SELECT
@@ -60,7 +62,10 @@ SELECT
 FROM obra_equipamento
 INNER JOIN equipamento ON obra_equipamento.equipamento_id = equipamento.id
 INNER JOIN fabricante  ON equipamento.fabricante_id = fabricante.id
-ORDER BY obra_equipamento.obra_id;
+ORDER BY obra_equipamento.obra_id,
+         FIELD(equipamento.tipo, 'modulo', 'inversor', 'microinversor', 'string_box', 'estrutura', 'cabo'),
+         fabricante.nome,
+         equipamento.modelo;
 
 
 -- -----------------------------------------------------------------------------
