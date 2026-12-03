@@ -10,16 +10,22 @@
  *   $cidades     lista de cidades para o <select>, ordenada por UF e nome;
  *                cada uma com 'id', 'nome' e 'uf'
  *   $erro        mensagem de erro para mostrar acima do formulário, ou null
+ *   $origem      forma de cadastro (a aba escolhida): 'nova' (pessoa nova, todos os campos)
+ *                ou 'cliente' (aproveitar um cliente já cadastrado, RN12)
+ *   $clientes    na aba 'cliente': os clientes pessoa física que ainda não são engenheiros
+ *                (Cliente::listarSemEngenheiro), com 'pessoa_id', 'nome', 'cpfCnpj', 'cidade' e 'uf'
  *
  * É o mesmo formulário de clientes, trocando o CPF/CNPJ pelo CREA
  * e o aviso "também é engenheiro" por "também é cliente".
  *
- * Componentes do daisyUI usados: alert, card, fieldset, input, select, divider e btn.
+ * Componentes do daisyUI usados: tabs, alert, card, fieldset, input, select, divider e btn.
  */
 
 /** @var array $engenheiro */
 /** @var array $cidades */
 /** @var string|null $erro */
+/** @var string $origem */
+/** @var array $clientes */
 
 // Sem id: é um engenheiro novo (ação "salvar").
 // Com id: é um engenheiro existente (ação "atualizar").
@@ -33,6 +39,9 @@ $destino  = $editando
 // no formulário de equipamentos.
 $cidadeAtual = (string) ($engenheiro['cidade_id'] ?? '');
 
+// Cliente escolhido na aba "Cliente já cadastrado" (quando o formulário volta com erro).
+$pessoaAtual = (string) ($engenheiro['pessoa_id'] ?? '');
+
 // Agrupa as cidades por UF para o <optgroup>: ['GO' => [...], 'MG' => [...], ...].
 // Como o modelo já devolve ordenado por UF e nome, os grupos saem em ordem.
 $cidadesPorUf = [];
@@ -41,6 +50,33 @@ foreach ($cidades as $cidade) {
 }
 ?>
 <div class="max-w-2xl">
+
+    <?php if (!$editando): ?>
+        <!-- Abas: as duas formas de cadastrar um engenheiro (iguais às do cadastro de clientes).
+             tabs tabs-box do daisyUI: abas dentro de uma caixa; tab-active marca a aba atual,
+             e o fundo âmbar (bg-primary) a destaca, já que a caixa também é branca.
+             Cada aba é um link comum: trocar de aba abre a página de novo, com outro "origem". -->
+        <div role="tablist" class="tabs tabs-box mb-4 w-fit bg-base-100 shadow-sm">
+            <a
+                role="tab"
+                href="index.php?pagina=engenheiros&acao=criar"
+                class="tab gap-2 <?= $origem === 'nova' ? 'tab-active bg-primary font-semibold text-primary-content' : '' ?>"
+            >
+                <i data-lucide="user-plus" class="size-4"></i>
+                Pessoa nova
+            </a>
+            <a
+                role="tab"
+                href="index.php?pagina=engenheiros&acao=criar&origem=cliente"
+                class="tab gap-2 <?= $origem === 'cliente' ? 'tab-active bg-primary font-semibold text-primary-content' : '' ?>"
+            >
+                <i data-lucide="users" class="size-4"></i>
+                <!-- No celular, só "Cliente", para as duas abas caberem na mesma linha.
+                     O texto fica num <span> só: o gap-2 da aba separaria os pedaços. -->
+                <span>Cliente<span class="hidden sm:inline"> já cadastrado</span></span>
+            </a>
+        </div>
+    <?php endif; ?>
 
     <?php if (!empty($erro)): ?>
         <div
@@ -66,6 +102,109 @@ foreach ($cidades as $cidade) {
             </span>
         </div>
     <?php endif; ?>
+
+    <?php if ($origem === 'cliente'): ?>
+
+        <!-- ===== Aba "Cliente já cadastrado" (RN12) ===== -->
+
+        <?php if (empty($clientes)): ?>
+            <!-- Lista vazia: não há cliente pessoa física que ainda não seja engenheiro. -->
+            <div class="rounded-box border border-dashed border-base-300 bg-base-100 p-8 text-center text-base-content/60">
+                Nenhum cliente pessoa física disponível: todos já são engenheiros.
+                <a href="index.php?pagina=engenheiros&acao=criar" class="link font-semibold">Cadastrar uma pessoa nova</a>.
+            </div>
+        <?php else: ?>
+            <form
+                method="post"
+                action="index.php?pagina=engenheiros&acao=salvar"
+                class="card bg-base-100 shadow-sm"
+            >
+                <!-- Campo escondido: avisa o controlador que é esta aba (vai no POST, não aparece na tela) -->
+                <input type="hidden" name="origem" value="cliente">
+
+                <div class="card-body gap-4">
+                    <p class="text-sm text-base-content/70">
+                        Nome, telefone, e-mail e endereço vêm do cadastro de clientes.
+                        Escolha o cliente e informe só o CREA.
+                    </p>
+
+                    <fieldset class="fieldset">
+                        <label
+                            for="pessoa_id"
+                            class="fieldset-legend"
+                        >
+                            Cliente
+                        </label>
+                        <!-- O value é o pessoa_id (não o id do cliente): é a pessoa que
+                             ganha a linha nova na tabela engenheiro (Engenheiro::inserirDePessoa). -->
+                        <select
+                            id="pessoa_id"
+                            name="pessoa_id"
+                            required
+                            autofocus
+                            class="select w-full"
+                        >
+                            <option value="">Selecione</option>
+                            <?php foreach ($clientes as $cliente): ?>
+                                <option
+                                    value="<?= (int) $cliente['pessoa_id'] ?>"
+                                    <?= (string) $cliente['pessoa_id'] === $pessoaAtual ? 'selected' : '' ?>
+                                >
+                                    <?= htmlspecialchars($cliente['nome']) ?>
+                                    (CPF <?= Formato::cpfCnpj($cliente['cpfCnpj']) ?>,
+                                    <?= htmlspecialchars($cliente['cidade']) ?>/<?= htmlspecialchars($cliente['uf']) ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <!-- Empresas (CNPJ) não aparecem: engenheiro é pessoa física -->
+                        <p class="label whitespace-normal">Só aparecem clientes pessoa física (CPF) que ainda não são engenheiros.</p>
+                    </fieldset>
+
+                    <fieldset class="fieldset">
+                        <label
+                            for="crea"
+                            class="fieldset-legend"
+                        >
+                            CREA
+                        </label>
+                        <!-- O mesmo campo do cadastro normal: maiúsculas na tela (uppercase),
+                             gravado em maiúsculas pelo controlador. -->
+                        <input
+                            type="text"
+                            id="crea"
+                            name="crea"
+                            required
+                            maxlength="20"
+                            autocomplete="off"
+                            placeholder="Ex.: 0412345601D-MG"
+                            value="<?= htmlspecialchars($engenheiro['crea'] ?? '') ?>"
+                            class="input w-full uppercase tabular-nums placeholder:normal-case sm:w-60"
+                        >
+                        <p class="label whitespace-normal">Número do registro no CREA, sem espaços. Não pode repetir.</p>
+                    </fieldset>
+
+                    <div class="card-actions mt-2 items-center border-t border-base-300 pt-5">
+                        <button
+                            type="submit"
+                            class="btn btn-primary"
+                        >
+                            <i data-lucide="save" class="size-4"></i>
+                            Salvar
+                        </button>
+                        <a
+                            href="index.php?pagina=engenheiros"
+                            class="btn btn-ghost"
+                        >
+                            Cancelar
+                        </a>
+                    </div>
+                </div>
+            </form>
+        <?php endif; ?>
+
+    <?php else: ?>
+
+    <!-- ===== Aba "Pessoa nova" (e a edição): todos os campos ===== -->
 
     <?php if (empty($cidades)): ?>
         <!-- Sem cidades, o <select> ficaria vazio e não daria para salvar. -->
@@ -303,4 +442,6 @@ foreach ($cidades as $cidade) {
             </div>
         </div>
     </form>
+
+    <?php endif; ?>
 </div>

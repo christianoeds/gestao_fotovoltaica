@@ -48,7 +48,7 @@ class ClienteControlador extends PessoaControlador
      */
     public function criar(): void
     {
-        $this->renderizarFormulario('Novo cliente', [], null, $this->lerOrigem($_GET));
+        $this->renderizarFormulario('Novo cliente', [], null, $this->lerOrigem($_GET, 'engenheiro'));
     }
 
     /**
@@ -68,7 +68,7 @@ class ClienteControlador extends PessoaControlador
         }
 
         // A aba "Engenheiro já cadastrado" envia um campo escondido origem=engenheiro.
-        if ($this->lerOrigem($_POST) === 'engenheiro') {
+        if ($this->lerOrigem($_POST, 'engenheiro') === 'engenheiro') {
             $this->salvarDeEngenheiro();
             return;
         }
@@ -246,14 +246,11 @@ class ClienteControlador extends PessoaControlador
     private function salvarDeEngenheiro(): void
     {
         // 1. Lê os dois campos como texto (é o que volta para o formulário se der erro).
-        $campos = [];
+        $campos = $this->lerTextos(['pessoa_id', 'cpfCnpj']);
 
-        foreach (['pessoa_id', 'cpfCnpj'] as $nome) {
-            $campos[$nome] = is_string($_POST[$nome] ?? null) ? trim($_POST[$nome]) : '';
-        }
-
-        // 2. Valida: o engenheiro precisa estar na lista dos que ainda não são clientes.
-        $engenheiro = $this->buscarEngenheiroDisponivel($campos['pessoa_id']);
+        // 2. Valida: o engenheiro precisa estar na lista dos que ainda não são clientes
+        //    (a mesma lista do <select>).
+        $engenheiro = $this->buscarPessoaNaLista($campos['pessoa_id'], Engenheiro::listarSemCliente());
 
         if ($engenheiro === null) {
             $erro = 'Selecione um engenheiro da lista.';
@@ -286,33 +283,6 @@ class ClienteControlador extends PessoaControlador
     }
 
     /**
-     * Procura, entre os engenheiros que ainda não são clientes, o da pessoa escolhida.
-     *
-     * Usa a mesma lista do <select> (Engenheiro::listarSemCliente): assim recusa
-     * tanto um id inventado quanto um engenheiro que já é cliente.
-     *
-     * @param string $pessoaId o pessoa_id enviado pelo formulário (texto)
-     * @return array|null o engenheiro (chaves do Engenheiro::listar()), ou null se não estiver na lista
-     */
-    private function buscarEngenheiroDisponivel(string $pessoaId): ?array
-    {
-        $pessoaId = filter_var($pessoaId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
-        if ($pessoaId === false) {
-            return null;
-        }
-
-        foreach (Engenheiro::listarSemCliente() as $engenheiro) {
-            // (int): conforme a configuração, o mysqli devolve números como texto ("18").
-            if ((int) $engenheiro['pessoa_id'] === $pessoaId) {
-                return $engenheiro;
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * Confere o documento de um engenheiro que vira cliente: precisa ser CPF.
      *
      * Engenheiro é pessoa física (tem CREA), então o documento dos dados de pessoa
@@ -336,18 +306,6 @@ class ClienteControlador extends PessoaControlador
         }
 
         return null;
-    }
-
-    /**
-     * Lê a forma de cadastro (a aba do formulário): 'engenheiro' ou 'nova'.
-     * Qualquer outro valor vira 'nova'.
-     *
-     * @param array $dados $_GET (ao abrir o formulário) ou $_POST (ao salvar)
-     * @return string 'engenheiro' ou 'nova'
-     */
-    private function lerOrigem(array $dados): string
-    {
-        return ($dados['origem'] ?? '') === 'engenheiro' ? 'engenheiro' : 'nova';
     }
 
     /**

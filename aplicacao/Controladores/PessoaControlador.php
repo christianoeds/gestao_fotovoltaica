@@ -15,6 +15,11 @@
  *   converterPessoa()   → monta o array $pessoa que os modelos esperam;
  *   mensagemErroCidade()→ traduz o 1452 (cidade que não existe).
  *
+ * E o que os dois usam para aproveitar uma pessoa que já tem o outro papel (RN12):
+ *   lerOrigem()          → qual aba do "Novo ..." foi usada;
+ *   lerTextos()          → lê campos do POST como texto;
+ *   buscarPessoaNaLista()→ confere se a pessoa escolhida está na lista do <select>.
+ *
  * Herança em dois níveis:
  *   Controlador → PessoaControlador → ClienteControlador
  *                                   → EngenheiroControlador
@@ -35,14 +40,69 @@ abstract class PessoaControlador extends Controlador
      */
     protected function lerCamposPessoa(): array
     {
+        return $this->lerTextos(self::CAMPOS_PESSOA);
+    }
+
+    /**
+     * Lê campos do formulário (POST), como texto e sem os espaços das pontas.
+     *
+     * @param array $nomes nomes dos campos (ex.: ['pessoa_id', 'crea'])
+     * @return array um texto para cada nome ('' se o campo não veio)
+     */
+    protected function lerTextos(array $nomes): array
+    {
         $campos = [];
 
-        foreach (self::CAMPOS_PESSOA as $nome) {
+        foreach ($nomes as $nome) {
             // is_string: ignora o que não for texto (ex.: alguém enviando nome[]=x).
             $campos[$nome] = is_string($_POST[$nome] ?? null) ? trim($_POST[$nome]) : '';
         }
 
         return $campos;
+    }
+
+    /**
+     * Lê a forma de cadastro (a aba do formulário "Novo ..."): a pessoa é nova,
+     * ou é uma pessoa que já tem o outro papel e vai ser aproveitada (RN12).
+     *
+     * @param array  $dados       $_GET (ao abrir o formulário) ou $_POST (ao salvar)
+     * @param string $aproveitado o outro papel: 'engenheiro' (no cadastro de clientes)
+     *                            ou 'cliente' (no cadastro de engenheiros)
+     * @return string $aproveitado, se for a aba escolhida; senão 'nova'
+     */
+    protected function lerOrigem(array $dados, string $aproveitado): string
+    {
+        return ($dados['origem'] ?? '') === $aproveitado ? $aproveitado : 'nova';
+    }
+
+    /**
+     * Procura a pessoa escolhida no <select> dentro da própria lista do <select>
+     * (Engenheiro::listarSemCliente ou Cliente::listarSemEngenheiro).
+     *
+     * Conferir na lista, e não só se o número existe, recusa de uma vez: um id
+     * inventado, uma pessoa que não tem o outro papel e uma que já tem os dois.
+     *
+     * @param string $pessoaId o pessoa_id enviado pelo formulário (texto)
+     * @param array  $lista    a lista mostrada no <select>
+     * @return array|null o item da lista, ou null se a pessoa não estiver nela
+     */
+    protected function buscarPessoaNaLista(string $pessoaId, array $lista): ?array
+    {
+        $pessoaId = filter_var($pessoaId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($pessoaId === false) {
+            return null;
+        }
+
+        foreach ($lista as $item) {
+            // (int): o query() do mysqli devolve os números como texto ("18"),
+            // e "18" === 18 seria falso.
+            if ((int) $item['pessoa_id'] === $pessoaId) {
+                return $item;
+            }
+        }
+
+        return null;
     }
 
     /**
